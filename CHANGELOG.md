@@ -11,6 +11,19 @@ All notable changes to this repository are recorded here. The format follows Kee
   carry `network_assessment_azure_engine-<version>.intoto.jsonl`, the wheel's build provenance. Nothing here changes:
   the engine is still pinned by URL and by sha256 in `uv.lock`.
 
+### Fixed
+
+- **A Copilot review no longer starts the `@claude` workflow** (the same change as
+  [HCW-HybridCloudWorks#1946](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1946)).
+  `.github/workflows/claude.yml` also started on a pull request review and on a comment on a line of the diff, so each
+  Copilot review started it, and GitHub holds any run that Copilot starts until a person approves it
+  ([GitHub changelog, 2025-04-15](https://github.blog/changelog/2025-04-15-upcoming-breaking-changes-and-releases-for-github-actions/)).
+  In the website repository every review left held runs and a red "failure" run with no jobs. No review or line
+  comment here had asked for `@claude`, so the two triggers are removed. `@claude` still works in an issue and in any
+  comment on an issue or on a pull request's conversation tab; to ask about a line, name the file and line in that
+  comment. A new test, `tests/security/test_claude_workflow_triggers.py`, fails if either trigger comes back or if
+  any way the workflow can start stops checking who wrote the comment or issue.
+
 ## [0.1.4] - 2026-11-23
 
 This release exists to rebuild the published image so that it carries Debian's fixed glibc (the GNU C Library, the
