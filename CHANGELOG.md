@@ -4,6 +4,33 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
+This release exists to rebuild the published image so that it carries Debian's fixed `libzstd1` (the Zstandard
+compression library, a system package that comes with the base image). On 2026-12-01 the website's weekly image scan
+found one HIGH vulnerability with a fix available in the published `img-ne-lab-addon:v0.1.4`:
+`CVE-2026-124851` in `libzstd1` at `1.5.7+dfsg-1`, fixed in `1.5.7+dfsg-1+deb13u1`
+([website run 46595476556](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/46595476556), tracked in
+[HCW-HybridCloudWorks#2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)). Nothing in this
+repository has to change to fix the finding: the image's last stage already applies Debian's updates on every publish
+run, with a per-run cache bust so an older upgrade result is never reused, and fails the build if anything is left to
+upgrade (the Security entry of `0.1.2` below). An image that is already published does not change, though, so the fix
+reaches the lab host only through a new build, and a new build is published only by a new tag. The image is published
+by the tag `v0.1.5`, which is the owner's call and is not made by the pull request that prepares this version.
+
+The lab application's own code did not change since `v0.1.4`: `src/` (apart from the version string), the pane
+(`web/`) and the samples are identical, and the engine stays `network-assessment-azure-engine 0.1.5`. What landed on
+`main` since `v0.1.4` is listed under "Changed" and "Fixed" below, plus changes that are not listed separately: the
+base image moved twice to the website's current digest of `python:3.15.2-slim-trixie` (from `sha256:65a65fc7b30b…` to
+`sha256:63bb298d2b7b…`, [#132](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/132), then on 2026-12-01 to
+`sha256:08a4c22c92b7…`, [#142](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/142)), and Dependabot's
+dependency updates, of which one reaches the image (pydantic 2.14.3 to 2.14.4, with pydantic-core 2.50.4 to 2.50.5).
+
+The version moves from `0.1.4` to `0.1.5` in `pyproject.toml`, in `uv.lock` (the `hcw-addon-network-assessment` entry
+only), in `__version__` (`src/network_assessment/__init__.py`), in `repository.manifest.json` and in the two sample
+lines of `docs/operations/runbook.md`, so `/api/health` and the `X-Addon-Version` header say `0.1.5`. The add-on's own
+version now happens to equal the engine's version (`0.1.5`); the two are separate numbers.
+
 ### Changed
 
 - **`docs/whats-new-upstream.md` notes that engine releases gain a provenance file**
