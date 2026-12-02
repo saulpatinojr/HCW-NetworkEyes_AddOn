@@ -3,6 +3,34 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-02 (release 0.1.5 prepared)
+
+This run prepares the version bump only and publishes nothing. The reason for the release is a rebuild of the image so
+it carries Debian's fixed `libzstd1`, `1.5.7+dfsg-1+deb13u1`, for CVE-2026-124851, the one HIGH finding with a fix
+available that the website's weekly image scan reported on the published `v0.1.4` image
+([website run 46595476556](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/46595476556), tracked in
+[HCW-HybridCloudWorks#2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)). Nothing in `src/`
+(apart from `__version__`), `web/` or `samples/` changed since `v0.1.4` (`git diff v0.1.4 origin/main` on those paths
+is empty). No image was built here.
+
+Toolchain: the authoring container (Linux, no Docker daemon). Its only Python 3.15 is `3.15.0b4`, which the project's
+`requires-python` (3.15.2 or later) refuses, so `uv sync`, `uv lock --check` (also tried with
+`--python-preference only-managed`; uv 0.11.32) and the tests could not run here. CI on the pull request is the
+evidence for them.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `ruff check .`, `ruff format --check .` (ruff 0.17.6, the version `pyproject.toml` pins) | yes | `All checks passed!`; 75 files already formatted |
+| The `uv.lock` diff | yes | one line, the `hcw-addon-network-assessment` entry's version, edited by hand (uv refuses this Python), the same way as for `0.1.4` |
+| The version in every place that says it | yes, read | `pyproject.toml`, `uv.lock`, `__version__`, `repository.manifest.json` and the runbook's two sample lines all say `0.1.5` |
+| The Dockerfile's update step | yes, read | the `lab` stage of `infrastructure/docker/Dockerfile` runs `apt-get -o Acquire::Retries=0 update --error-on=any`, `apt-get -o Acquire::Retries=0 upgrade -y --no-install-recommends` and then a simulated upgrade that must report nothing left, in the `RUN` that names `PUBLISH_CACHE_BUST`, which `publish-images.yml` sets per run, so a publish run cannot reuse an older upgrade layer. The build therefore installs whatever `libzstd1` Debian's archive serves that day |
+| The base image is the website's current pin | yes, read | `infrastructure/docker/versions.env` and both `FROM` lines say `python:3.15.2-slim-trixie@sha256:08a4c22c92b7…` (moved on 2026-12-01, #142) |
+| Debian's fix is in the archive | **no** | the proxy of this container refuses `deb.debian.org` and `security-tracker.debian.org` (HTTP 403). The scan itself lists the fixed version, and the dry run's Trivy step is the check |
+| `uv sync`, `uv lock --check`, `python scripts/rules-doc.py --check`, `pytest -q --cov=src` | **no** | no Python 3.15.2 here; the `lint` and `test` jobs run them on the pull request |
+| An image build, and `dpkg -s libzstd1` inside it | **no** | no Docker daemon here. CI's `image` job builds the image on the pull request. The `publish-images.yml` dry run (a manual run, which builds and scans with Trivy and pushes nothing) is the check, on the merge commit before it is tagged |
+| gitleaks, actionlint, zizmor, hadolint | **no** | not installed here; no workflow or Dockerfile changed, and CI runs them |
+| `make e2e` | **no** | this change touches neither the pane nor the API |
+
 ## Run 2026-11-23 (release 0.1.4 prepared)
 
 This run prepares the version bump only. The reason for the release is a rebuild of the image so it carries Debian's
