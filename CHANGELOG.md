@@ -4,6 +4,28 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies brought up to date (owner request of 2026-12-05). Nothing in the lab application's own code, the pane or
+  the engine changed; the engine stays `network-assessment-azure-engine` 0.1.5 (the `# ENGINE_REF` line), and the Cloud
+  Assessor, Cloud Crawler and Network Assessment add-ons now lock the same version of every package they share.
+  - Python: `pyproject.toml` moves fastapi 0.163.2 to 0.165.1 and uvicorn 0.54.0 to 0.55.0, and `uv lock --upgrade` (uv
+    0.13.8, the version `ci.yml` pins) moved every locked package to its newest release the pins allow: annotated-doc
+    0.0.5 to 0.0.7, charset-normalizer 3.5.2 to 3.5.3, coverage 7.17.0 to 7.18.0, fastapi 0.163.2 to 0.165.1, filelock
+    4.3.1 to 4.3.3, idna 3.20 to 3.21, markdown-it-py 4.2.0 to 4.3.0, opentelemetry-api 1.45.2 to 1.46.1, pip 26.2.2 to
+    26.3 and uvicorn 0.54.0 to 0.55.0. Of these, annotated-doc, fastapi, idna, opentelemetry-api and uvicorn are in the
+    set the image installs; the rest are test and audit tools. `pip-audit` finds no known vulnerability in the new
+    runtime set.
+  - GitHub Actions, still pinned by full commit: `actions/setup-node` 7.1.0 to v7.2.0 (`8fccf151`) in `ci.yml` (`e2e`
+    job) and `core-update.yml`; `anthropics/claude-code-action` v1.0.291 to v1.0.295 (`55f40d5a`) in `claude.yml`;
+    `github/codeql-action` `init` and `analyze` in `security.yml` (commit `38112626`, which is tagged only
+    `codeql-bundle-v2.27.6`, commented `# v4`) move to v4.39.5 (`915412ff`), the same commit Cloud Crawler's CodeQL
+    workflow already used; and the website's reusable `addon-guide-check.yml` in `guide-drift.yml` from `813fa7ba` to
+    `f6ab9569` (the website's `main` today, the pin MigrateOrchestrator already uses), because that file changed on the
+    website since the old pin: it now also fetches the two helper scripts the drift check was split into. Every other
+    pin was already the newest release; their comments now name the exact version (`# v7.0.1` instead of `# v7`), so a
+    reader no longer has to look a commit up to know what it is.
+
 ## [0.1.5] - 2026-12-02
 
 This release exists to rebuild the published image so that it carries Debian's fixed `libzstd1` (the Zstandard

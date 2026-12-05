@@ -3,6 +3,30 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-05 (dependencies brought up to date)
+
+The owner asked for every dependency to be brought up to date. This run moves the Python packages (`pyproject.toml`
+pins and `uv.lock`) and the GitHub Actions pins; it does not touch the engine pin, the base image or the Dockerfile.
+Toolchain: Linux cloud session, no Docker daemon. uv 0.13.8 (the version `ci.yml` pins, installed with pip into a
+scratch environment) with uv-managed CPython 3.15.2 (`uv python install 3.15`), so, unlike the previous run, the lock
+and the tests ran here.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv lock --upgrade`, then `uv lock --check` | yes | the lock re-resolved (52 packages); the check passes |
+| `uv sync` | yes | installed from the new lock |
+| `uv run ruff check .`, `uv run ruff format --check .` | yes | `All checks passed!`; 75 files already formatted |
+| `uv run python scripts/rules-doc.py --check` | yes | `docs/rules/catalog.md is in sync (422 lines)` |
+| `uv run pytest -q --cov=src` | yes | 1606 passed, 1 warning; coverage 97.07% (gate 85%) |
+| `make e2e` (as CI runs it: `@playwright/test@1.63.0`, Chromium, `CI=1`) | yes | 4 passed; both test servers stopped when the run ended |
+| `pip-audit --strict` on the runtime set, exported as `security.yml` does | yes | `No known vulnerabilities found` |
+| actionlint 1.7.12 and zizmor 1.31.1 (`--offline`, the repository's config), the versions and digests `ci.yml` pins | yes | actionlint: no findings; zizmor: `No findings to report` |
+| Each new action pin is the tag it names | yes | `git ls-remote` on each action's repository: `setup-node` `v7.2.0` is `8fccf151…`, `claude-code-action` `v1.0.295` peels to `55f40d5a…`, `codeql-action` `v4.39.5` peels to `915412ff…` |
+| hadolint, an image build, Trivy | **no** | no Docker daemon here and no Dockerfile changed; CI's `lint` and `image` jobs run them on the pull request |
+
+The one test warning is new and harmless: opentelemetry-api 1.46 marks `opentelemetry._logs` as deprecated, and
+fastapi 0.165.1 (the newest release) still imports it. It goes away when fastapi moves to the new name.
+
 ## Run 2026-12-02 (release 0.1.5 prepared)
 
 This run prepares the version bump only and publishes nothing. The reason for the release is a rebuild of the image so
