@@ -113,7 +113,7 @@ jobs:
             exit 1
           fi
       # github.sha: the commit on main that this run was started for, the same one the pull-request job checks out.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
@@ -155,7 +155,7 @@ jobs:
           read -r dist wheel <<<"${found[0]}"
           { echo "dist=$dist"; echo "wheel=$wheel"; } >> "$GITHUB_OUTPUT"
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.15" }
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
         run: python -m pip install "uv==0.13.8"
@@ -192,7 +192,7 @@ jobs:
       # older Node.js (saulpatinojr/HCW-HybridCloudWorks#1707). No cache (files kept from earlier runs), so nothing
       # from another run reaches a job that hands its result to the job holding the key.
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 26, package-manager-cache: false }
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
         id: compat
@@ -247,7 +247,7 @@ jobs:
       # persist-credentials: false — create-pull-request sets its own Authorization header for the push; with the
       # checkout's persisted header beside it, git sends two and GitHub answers 400 (seen in the upstream App's rules-refresh).
       # github.sha: the commit on main this run was started for, so every step below reads main.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
