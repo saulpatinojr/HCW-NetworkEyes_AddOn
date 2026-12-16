@@ -4,6 +4,34 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-16
+
+This release republishes the image on `python:3.15.3-slim-trixie` (index digest `sha256:b70a7fb3e60c…`), so that the lab
+host can leave `img-ne-lab-addon:v0.1.5`. Docker Scout, in the website's weekly image check, flags `v0.1.5` for two HIGH
+vulnerabilities with a fix available, both in `glibc` (the GNU C library, a system package that comes with the base
+image): `CVE-2026-136270` and `CVE-2026-84243`, fixed in Debian's `2.41-12+deb13u6`
+([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). `v0.1.5` was
+built on `python:3.15.2-slim-trixie`; `main` already moved to the 3.15.3 base on 2026-12-16
+([#154](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/154), from `sha256:08a4c22c92b7…`), and the image's
+last stage also applies Debian's updates on every publish run. An image that is already published does not change, so
+the fix reaches the lab host only through a new build, and a new build is published only by a new tag. The image is
+published by the tag `v0.1.6`, which is the owner's call and is not made by the pull request that prepares this
+version.
+
+The lab application's own code did not change since `v0.1.5`: `src/` (apart from the version string), the pane
+(`web/`) and the samples are identical, and the engine stays `network-assessment-azure-engine 0.1.5`. What landed on
+`main` since `v0.1.5` is listed under "Changed" below, plus changes that are not listed separately: the base image move
+above, and Dependabot's updates, of which two reach the image (fastapi 0.165.1 to 0.165.2,
+[#151](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/151), and uvicorn 0.55.0 to 0.56.0,
+[#152](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/152)) and one does not
+(`anthropics/claude-code-action` v1.0.295 to v1.0.296 in `claude.yml`,
+[#153](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/153)).
+
+The version moves from `0.1.5` to `0.1.6` in `pyproject.toml`, in `uv.lock` (the `hcw-addon-network-assessment` entry
+only, written by `uv lock` with uv 0.13.8, the version `ci.yml` pins), in `__version__`
+(`src/network_assessment/__init__.py`), in `repository.manifest.json` and in the two sample lines of
+`docs/operations/runbook.md`, so `/api/health` and the `X-Addon-Version` header say `0.1.6`.
+
 ### Changed
 
 - Dependencies brought up to date (owner request of 2026-12-05). Nothing in the lab application's own code, the pane or
