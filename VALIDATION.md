@@ -3,6 +3,33 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-16 (release 0.1.6 prepared)
+
+This run prepares the version bump only and publishes nothing. The reason for the release is a new build of the image
+on `python:3.15.3-slim-trixie` (`sha256:b70a7fb3e60c…`, on `main` since
+[#154](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/154)), so it carries Debian's fixed `glibc`,
+`2.41-12+deb13u6`, for CVE-2026-136270 and CVE-2026-84243, the two HIGH findings with a fix available that Docker Scout
+reported on the published `v0.1.5` image, which was built on `python:3.15.2-slim-trixie`
+([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). Nothing in
+`src/` (apart from `__version__`), `web/` or `samples/` changed since `v0.1.5` (`git diff --stat v0.1.5 origin/main` lists
+no file under those paths). No image was built here.
+
+Toolchain: Linux cloud session, no Docker daemon. uv 0.13.8 (the version `ci.yml` pins, run with `uvx uv@0.13.8`) with
+uv-managed CPython 3.15.2.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv lock`, then `uv lock --check` | yes | `Updated hcw-addon-network-assessment v0.1.5 -> v0.1.6`, the only change to `uv.lock`; the check passes |
+| `uv sync --frozen` | yes | installed from the lock |
+| `uv run ruff check .`, `uv run ruff format --check .` | yes | `All checks passed!`; 75 files already formatted |
+| `uv run python scripts/rules-doc.py --check` | yes | `docs/rules/catalog.md is in sync (422 lines)` |
+| `uv run pytest -q --cov=src` | yes | 1606 passed; coverage 97.07% (gate 85%) |
+| The version in every place that says it | yes, read | `pyproject.toml`, `uv.lock`, `__version__`, `repository.manifest.json` and the runbook's two sample lines all say `0.1.6`; the `0.1.5` lines left are the engine's version, which does not move |
+| The base image is the website's current pin | yes, read | `infrastructure/docker/versions.env` and both `FROM` lines say `python:3.15.3-slim-trixie@sha256:b70a7fb3e60c…` |
+| An image build, Trivy, and `dpkg -s libc6` inside the image | **no** | no Docker daemon here. CI's `image` job builds the image on the pull request; the `publish-images.yml` dry run (a manual run, which builds and scans and pushes nothing) is the check, on the merge commit before it is tagged |
+| gitleaks, actionlint, zizmor, hadolint | **no** | not installed here; no workflow or Dockerfile changed, and CI runs them |
+| `make e2e` | **no** | this change touches neither the pane nor the API |
+
 ## Run 2026-12-05 (dependencies brought up to date)
 
 The owner asked for every dependency to be brought up to date. This run moves the Python packages (`pyproject.toml`
