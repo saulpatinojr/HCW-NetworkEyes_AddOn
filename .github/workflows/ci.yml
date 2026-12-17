@@ -27,6 +27,8 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - name: All four version places name the same version (the release guard, no tag)
+        run: uv run python scripts/check_release_version.py
       - name: Base image digest in versions.env matches every FROM in the Dockerfile
         run: |
           set -euo pipefail
