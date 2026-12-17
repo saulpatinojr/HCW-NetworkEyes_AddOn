@@ -12,6 +12,7 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run python scripts/rules-doc.py --check
+	uv run python scripts/check_release_version.py
 
 test:
 	uv run pytest -q --cov=src --cov-report=term-missing

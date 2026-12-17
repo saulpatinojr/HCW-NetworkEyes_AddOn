@@ -4,6 +4,19 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Added
+
+- **A release guard, the same one Cloud Crawler has.** `scripts/check_release_version.py` checks that `pyproject.toml`,
+  `__version__` in `src/network_assessment/__init__.py` and the `hcw-addon-network-assessment` entry of `uv.lock` name
+  the same version (on every pull request, in the `lint` job of `ci.yml` and in `make lint`). In `publish-images.yml`
+  it runs before anything is built: on a `v*` tag it also checks that the tag matches that version, that `CHANGELOG.md`
+  has a dated, non-empty section for it with nothing left under `[Unreleased]`, and that the commit is on `main`; a
+  manual run (the dry run) runs the same checks with `--rehearse`, so a green dry run means the tag will pass them too.
+  A tag that fails is refused before any image is pushed. The checkout in that workflow now fetches the full history
+  (`fetch-depth: 0`), which the "is the commit on `main`" check needs. Tests: `tests/unit/test_release_guard.py` and
+  `tests/security/test_publish_images_release_guard.py`. How to release is now written down in the runbook's
+  "Releasing a version" section (`docs/operations/runbook.md`).
+
 ## [0.1.6] - 2026-12-16
 
 This release republishes the image on `python:3.15.3-slim-trixie` (index digest `sha256:b70a7fb3e60c…`), so that the lab

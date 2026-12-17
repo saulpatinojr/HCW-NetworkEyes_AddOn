@@ -311,3 +311,70 @@ compatibility check in the workflow run goes red and the pull request carries th
    ```powershell
    uvx uv@0.13.8 lock
    ```
+
+## Releasing a version (the dry run, then the owner's tag)
+
+A release is a tag `vX.Y.Z` on a commit of `main`. The tag starts [`publish-images.yml`](../../.github/workflows/publish-images.yml),
+which builds the image, checks the edition boundary inside it, scans it and pushes it to the registry by digest. A tag
+cannot be taken back once it is pushed (the image is public as soon as it lands), so the version is checked before
+anything is built, and the same checks run on a dry run (a manual run of the workflow, which builds and scans but never
+pushes) first. The Cloud Crawler and Cloud Assessor add-ons run the same guard.
+
+**What the guard checks.** `scripts/check_release_version.py` (standard library only; `make lint` and the `lint` job of
+`ci.yml` run it on every pull request without a tag) refuses the run when:
+
+| Message | What it means | What to do |
+| --- | --- | --- |
+| `the version differs between files (...)` | `pyproject.toml`, `__version__` in `src/network_assessment/__init__.py` and the `hcw-addon-network-assessment` entry of `uv.lock` do not say the same version. (The second `version =` line in `pyproject.toml`, marked `# ENGINE_METADATA`, is the engine's and is not read.) | Set all three to the same `X.Y.Z` (edit the first two, then `uvx uv@0.13.8 lock` rewrites the third) in a pull request. |
+| `tag vA.B.C does not match the package version X.Y.Z` | The tag that was pushed names a version the code does not. | Nothing was published. Raise the version everywhere to a number that was never tagged, in a pull request, and tag that commit; the wrong tag stays as history. |
+| `tag '...' is not v followed by X.Y.Z`, `is not a plain X.Y.Z` | A pre-release tag such as `v0.1.1-rc.1` (one was pushed in October 2026) or a version with letters in it. | The guard releases only plain `X.Y.Z` versions. Use the next plain number. |
+| `CHANGELOG.md has no '## [X.Y.Z] - YYYY-MM-DD' section`, `has no release date`, `is empty` | The release notes for this version are missing, undated or empty. | Add the dated section with the entries in a pull request, then dry-run again. |
+| `CHANGELOG.md still has entries under [Unreleased]` | Something merged after the release pull request and left notes under `[Unreleased]`. | Fold them into the version's section (or raise the version if they change behaviour) in a pull request, then dry-run again. |
+| `commit ... is not on origin/main` | The run was started on a branch, or the tag points at a commit `main` does not contain. | Dry-run from `main`; tag only a commit of `main`. |
+| `the tag vX.Y.Z already exists` (dry run only) | This version was already released, or its tag was pushed and refused. | Raise the version everywhere; a tag is never reused. |
+
+The last row means that a dry run of `main` is red between a release and the next release pull request (today `v0.1.6`
+exists and the code says `0.1.6`). That is on purpose, and Cloud Crawler behaves the same way: a dry run is only useful
+before a tag, and it proves nothing about a version that can no longer be tagged.
+
+**The release pull request** (what a session prepares; the owner decides the tag):
+
+1. Move the version in `pyproject.toml` (the `[project]` line, not the `# ENGINE_METADATA` one) and
+   `src/network_assessment/__init__.py`, then run `uvx uv@0.13.8 lock` so `uv.lock` follows (that is the uv version
+   `ci.yml` pins in `UV_VERSION`; `uv lock --check` in CI fails with another one).
+2. In `CHANGELOG.md`, add `## [X.Y.Z] - YYYY-MM-DD` under `## [Unreleased]`, move every entry under it, and leave
+   `[Unreleased]` empty. Update the "Releases and artifacts" paragraph of `README.md`, the version in the health rows
+   at the top of this runbook, and `VALIDATION.md` where it names the version.
+3. Run `make lint` and `make test`. The guard's line `release version consistent: X.Y.Z` is part of a green
+   `make lint`. Then `uv run python scripts/check_release_version.py --rehearse` runs the tag's checks against the
+   branch: everything but the ancestry check (which only `main` can pass) must be green before the pull request is
+   opened.
+4. Open the pull request ready for review and merge it as any other (every required check green; every thread
+   answered and resolved).
+
+**The dry run, then the tag** (owner steps, after the merge; PowerShell):
+
+1. Start the dry run on `main` and wait for it. It builds, checks and scans, and never pushes (its header comment says
+   so: the Docker connection only trusts tags). Success looks like a green run whose step "The tag, the versions and the
+   changelog agree" prints `release version consistent: X.Y.Z, tag vX.Y.Z` and whose gate step says
+   `is not a v* tag: built and scanned, not pushed`.
+
+   ```powershell
+   gh workflow run publish-images.yml --repo saulpatinojr/HCW-NetworkEyes_AddOn --ref main; Start-Sleep -Seconds 20; gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --limit 1 --json databaseId,headSha,status,conclusion,url
+   ```
+
+   If it is red, nothing was published and the tag would fail the same way: the failing step names what disagrees
+   (table above). Fix it in a pull request and dry-run again. A green dry run is only evidence for the commit it ran
+   on (`headSha` in the output): if `main` moves, dry-run again.
+2. Tag exactly that commit. The tag run repeats every check of the dry run and then pushes; its summary ends with the
+   image's digest (`## Published`), which is what the website's `lab-host/ansible/group_vars/all.yml` pins next.
+   The line below is a pattern: a session that prepares a release gives the owner this line with the version and the
+   `headSha` from step 1 already written in.
+
+   ```powershell
+   git fetch origin main; git tag -a vX.Y.Z <the headSha the dry run printed> -m "vX.Y.Z"; git push origin vX.Y.Z
+   ```
+
+   Success: `git push` prints `* [new tag] vX.Y.Z -> vX.Y.Z`, and within a minute a `publish-images` run for the tag
+   appears at <https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml>. Record the
+   digest and the run in `VALIDATION.md` and on the release's tracking issue.
