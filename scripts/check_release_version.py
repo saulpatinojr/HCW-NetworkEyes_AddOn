@@ -7,8 +7,9 @@ was green because it never read the changelog, and the tag run refused the same 
 on the dry run and on the tag. Three modes, standard library only:
 
 * Without `--tag` (CI's `lint` job, every pull request, `make lint`): `pyproject.toml`, `__version__` in
-  `src/network_assessment/__init__.py` and the `hcw-addon-network-assessment` entry of `uv.lock` must be the same plain
-  `X.Y.Z`.
+  `src/network_assessment/__init__.py`, the `version` of `repository.manifest.json` (the packaging manifest, a fourth
+  place this edition has and the Cloud Crawler add-on does not) and the `hcw-addon-network-assessment` entry of
+  `uv.lock` must be the same plain `X.Y.Z`.
 * With `--tag vX.Y.Z` (`publish-images.yml` on a tag): the same, plus the tag must be `v` + that version,
   `CHANGELOG.md` must have a dated (a real calendar date, not in the future), non-empty `## [X.Y.Z] - YYYY-MM-DD`
   section, no duplicate version heading, and an empty Unreleased section (`## [Unreleased]`, in any letter case, with
@@ -35,6 +36,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import json
 import os
 import re
 import subprocess  # nosec B404 - only runs git, with a fixed argument list and no shell
@@ -62,6 +64,7 @@ PACKAGE = "hcw-addon-network-assessment"
 SOURCES = {
     "pyproject.toml": "pyproject.toml",
     "__version__": "src/network_assessment/__init__.py",
+    "repository.manifest.json": "repository.manifest.json",
 }
 LOCK_LABEL = "uv.lock entry"
 
@@ -83,6 +86,13 @@ def read_versions(root: Path) -> tuple[dict[str, str], list[str]]:
             except tomllib.TOMLDecodeError as error:
                 problems.append(f"cannot read {relative} ({label}): {error}")
                 continue
+        elif relative.endswith(".json"):
+            try:
+                data = json.loads(text)
+            except ValueError as error:
+                problems.append(f"cannot read {relative} ({label}): {error}")
+                continue
+            version = data.get("version") if isinstance(data, dict) else None
         else:
             match = DUNDER.search(text)
             version = match.group(1) if match else None

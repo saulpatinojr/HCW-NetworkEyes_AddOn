@@ -314,67 +314,80 @@ compatibility check in the workflow run goes red and the pull request carries th
 
 ## Releasing a version (the dry run, then the owner's tag)
 
-A release is a tag `vX.Y.Z` on a commit of `main`. The tag starts [`publish-images.yml`](../../.github/workflows/publish-images.yml),
-which builds the image, checks the edition boundary inside it, scans it and pushes it to the registry by digest. A tag
-cannot be taken back once it is pushed (the image is public as soon as it lands), so the version is checked before
-anything is built, and the same checks run on a dry run (a manual run of the workflow, which builds and scans but never
-pushes) first. The Cloud Crawler and Cloud Assessor add-ons run the same guard.
+A release is a tag `vX.Y.Z` (a permanent name on one commit) on a commit of `main`. The tag starts
+[`publish-images.yml`](../../.github/workflows/publish-images.yml), which builds the image, checks the edition boundary
+inside it, scans it and pushes it to the registry by digest. A pushed tag cannot be taken back or moved, so the version
+is checked before anything is built, and the same checks run first on a dry run (a manual run that builds, checks and
+scans but never pushes). The Cloud Crawler add-on runs the same guard. Cloud Assessor's copy arrives with its pull
+request [#143](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/143).
 
-**What the guard checks.** `scripts/check_release_version.py` (standard library only; `make lint` and the `lint` job of
-`ci.yml` run it on every pull request without a tag) refuses the run when:
+**What the guard checks.** `scripts/check_release_version.py` (the release guard; standard library only) is the first
+step of `publish-images.yml`, before the build. `make lint` and the `lint` job of `ci.yml` also run it on every pull
+request, without a tag, so the four version places cannot drift apart between releases. To run it yourself, use
+`uv run python scripts/check_release_version.py` (add `--rehearse` for the dry run's checks). `uv run` matters: the
+script needs Python 3.14 or newer, and `uv run` uses the project's 3.15. It refuses the run when:
 
 | Message | What it means | What to do |
 | --- | --- | --- |
-| `the version differs between files (...)` | `pyproject.toml`, `__version__` in `src/network_assessment/__init__.py` and the `hcw-addon-network-assessment` entry of `uv.lock` do not say the same version. (The second `version =` line in `pyproject.toml`, marked `# ENGINE_METADATA`, is the engine's and is not read.) | Set all three to the same `X.Y.Z` (edit the first two, then `uvx uv@0.13.8 lock` rewrites the third) in a pull request. |
+| `the version differs between files (...)` | The four version places do not say the same version: `pyproject.toml` (its `[project]` line; the second `version =` line, marked `# ENGINE_METADATA`, is the engine's and is not read), `__version__` in `src/network_assessment/__init__.py`, `version` in `repository.manifest.json` and the `hcw-addon-network-assessment` entry of `uv.lock`. | Set all four to the same `X.Y.Z` (edit the first three, then `uvx uv@0.13.8 lock` rewrites the fourth) in a pull request. |
 | `tag vA.B.C does not match the package version X.Y.Z` | The tag that was pushed names a version the code does not. | Nothing was published. Raise the version everywhere to a number that was never tagged, in a pull request, and tag that commit; the wrong tag stays as history. |
-| `tag '...' is not v followed by X.Y.Z`, `is not a plain X.Y.Z` | A pre-release tag such as `v0.1.1-rc.1` (one was pushed in October 2026) or a version with letters in it. | The guard releases only plain `X.Y.Z` versions. Use the next plain number. |
 | `CHANGELOG.md has no '## [X.Y.Z] - YYYY-MM-DD' section`, `has no release date`, `is empty` | The release notes for this version are missing, undated or empty. | Add the dated section with the entries in a pull request, then dry-run again. |
 | `CHANGELOG.md still has entries under [Unreleased]` | Something merged after the release pull request and left notes under `[Unreleased]`. | Fold them into the version's section (or raise the version if they change behaviour) in a pull request, then dry-run again. |
 | `commit ... is not on origin/main` | The run was started on a branch, or the tag points at a commit `main` does not contain. | Dry-run from `main`; tag only a commit of `main`. |
+| `tag 'vX.Y.Z-rc.N' is not v followed by X.Y.Z` | A release-candidate tag, that is, a trial version such as `v0.1.1-rc.1` (one was published in October 2026, before this guard existed). The guard accepts only a plain `vX.Y.Z`. | Nothing was published, but the tag's name is now used up, because a pushed tag is never moved or reused. Release a plain version instead. |
 | `the tag vX.Y.Z already exists` (dry run only) | This version was already released, or its tag was pushed and refused. | Raise the version everywhere; a tag is never reused. |
 
-The last row means that a dry run of `main` is red between a release and the next release pull request (today `v0.1.6`
-exists and the code says `0.1.6`). That is on purpose, and Cloud Crawler behaves the same way: a dry run is only useful
-before a tag, and it proves nothing about a version that can no longer be tagged.
+The last row means a dry run on `main` is red while `main` still carries the version of the latest release (today
+`0.1.6`, already tagged). A dry run is also red while `[Unreleased]` holds entries (today, the entry that added this
+guard). Both are on purpose, and Cloud Crawler behaves the same way. A dry run is only useful for a version that has not
+been tagged yet, so run it after the release pull request below has merged.
 
 **The release pull request** (what a session prepares; the owner decides the tag):
 
-1. Move the version in `pyproject.toml` (the `[project]` line, not the `# ENGINE_METADATA` one) and
-   `src/network_assessment/__init__.py`, then run `uvx uv@0.13.8 lock` so `uv.lock` follows (that is the uv version
-   `ci.yml` pins in `UV_VERSION`; `uv lock --check` in CI fails with another one).
+1. Move the version in all four places: `pyproject.toml` (the `[project]` line, not the `# ENGINE_METADATA` one),
+   `src/network_assessment/__init__.py`, `repository.manifest.json`, and `uv.lock`. For the last, run
+   `uvx uv@0.13.8 lock` (that is the uv version `ci.yml` pins in `UV_VERSION`; `uv lock --check` in CI fails with
+   another one). The health examples at the top of this runbook name the version too.
 2. In `CHANGELOG.md`, add `## [X.Y.Z] - YYYY-MM-DD` under `## [Unreleased]`, move every entry under it, and leave
-   `[Unreleased]` empty. Update the "Releases and artifacts" paragraph of `README.md`, the version in the health rows
-   at the top of this runbook, and `VALIDATION.md` where it names the version.
+   `[Unreleased]` empty. Add the version's sentence under "Releases and artifacts" in `README.md` and a run in
+   `VALIDATION.md`.
 3. Run `make lint` and `make test`. The guard's line `release version consistent: X.Y.Z` is part of a green
-   `make lint`. Then `uv run python scripts/check_release_version.py --rehearse` runs the tag's checks against the
-   branch: everything but the ancestry check (which only `main` can pass) must be green before the pull request is
-   opened.
-4. Open the pull request ready for review and merge it as any other (every required check green; every thread
-   answered and resolved).
+   `make lint`. Then run `uv run python scripts/check_release_version.py --rehearse`, which runs the tag's checks against
+   the branch. It must print `release version consistent: X.Y.Z, tag vX.Y.Z` before the pull request is opened. (The
+   ancestry check, "the commit is on `main`", runs only in the workflow, which adds `--ancestor-of origin/main`.)
+4. Open the pull request ready for review and merge it as any other (every required check green; every thread answered
+   and resolved).
 
-**The dry run, then the tag** (owner steps, after the merge; PowerShell):
+**The dry run, then the tag** (owner steps, after the merge; PowerShell, in your clone of this repository):
 
-1. Start the dry run on `main` and wait for it. It builds, checks and scans, and never pushes (its header comment says
-   so: the Docker connection only trusts tags). Success looks like a green run whose step "The tag, the versions and the
-   changelog agree" prints `release version consistent: X.Y.Z, tag vX.Y.Z` and whose gate step says
-   `is not a v* tag: built and scanned, not pushed`.
+1. Start the dry run on `main` and wait for it to finish (a few minutes). It builds, checks and scans, and never pushes.
+   This line notes the newest manual run, starts a new one, and then checks every 30 seconds until a newer run has
+   finished. At the end it prints that run.
 
    ```powershell
-   gh workflow run publish-images.yml --repo saulpatinojr/HCW-NetworkEyes_AddOn --ref main; Start-Sleep -Seconds 20; gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --limit 1 --json databaseId,headSha,status,conclusion,url
+   $before = (gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --event workflow_dispatch --branch main --limit 1 --json databaseId | ConvertFrom-Json).databaseId; gh workflow run publish-images.yml --repo saulpatinojr/HCW-NetworkEyes_AddOn --ref main; if ($LASTEXITCODE -ne 0) { Write-Host "STOP: the dry run did not start" } else { do { Start-Sleep -Seconds 30; $r = gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --event workflow_dispatch --branch main --limit 1 --json databaseId,headSha,status,conclusion,url | ConvertFrom-Json } while (-not $r -or $r.databaseId -eq $before -or $r.status -ne 'completed'); $r }
    ```
 
-   If it is red, nothing was published and the tag would fail the same way: the failing step names what disagrees
-   (table above). Fix it in a pull request and dry-run again. A green dry run is only evidence for the commit it ran
-   on (`headSha` in the output): if `main` moves, dry-run again.
-2. Tag exactly that commit. The tag run repeats every check of the dry run and then pushes; its summary ends with the
-   image's digest (`## Published`), which is what the website's `lab-host/ansible/group_vars/all.yml` pins next.
-   The line below is a pattern: a session that prepares a release gives the owner this line with the version and the
-   `headSha` from step 1 already written in.
+   Success looks like `conclusion : success`. In the run, the step "The tag, the versions and the changelog agree"
+   prints `release version consistent: X.Y.Z, tag vX.Y.Z`. If the run is red, nothing was published and the tag would
+   fail the same way. The failing step names what disagrees (see the table above). Fix it in a pull request and
+   dry-run again.
+2. Tag the commit the dry run passed on. This one line first fetches `main`. It then refuses with `STOP` unless the
+   newest manual run of `publish-images.yml` on `main` is green **and** ran on the exact commit `main` points at now (a
+   green dry run is evidence only for its own commit). Otherwise it creates the annotated tag for the version on the
+   `[project]` line of `pyproject.toml` on `main`. The pattern needs the line to end right after the closing quote,
+   which leaves out the engine's `# ENGINE_METADATA` line. The line pushes the tag only if creating it worked; a tag of
+   that name left over in your clone makes `git tag` fail, and then nothing is pushed. **A pushed tag cannot be undone,
+   and it publishes the image.**
 
    ```powershell
-   git fetch origin main; git tag -a vX.Y.Z <the headSha the dry run printed> -m "vX.Y.Z"; git push origin vX.Y.Z
+   git fetch origin main --tags; $run = gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --event workflow_dispatch --branch main --limit 1 --json headSha,conclusion | ConvertFrom-Json; $main = git rev-parse origin/main; $v = ((git show origin/main:pyproject.toml) | Select-String '^version = "([^"]+)"\s*$' | Select-Object -First 1).Matches[0].Groups[1].Value; if ($run.conclusion -ne 'success' -or $run.headSha -ne $main) { Write-Host "STOP: the newest dry run ($($run.headSha), $($run.conclusion)) is not a green run on origin/main ($main)" } else { git -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="Saul Patino" tag -a "v$v" $main -m "v$v"; if ($LASTEXITCODE -eq 0) { git push origin "refs/tags/v$v" } else { Write-Host "STOP: git tag failed, nothing was pushed" } }
    ```
 
    Success: `git push` prints `* [new tag] vX.Y.Z -> vX.Y.Z`, and within a minute a `publish-images` run for the tag
-   appears at <https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml>. Record the
-   digest and the run in `VALIDATION.md` and on the release's tracking issue.
+   appears at <https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml>. The tag
+   run repeats every check of the dry run, then pushes. Its summary ends with the image's digest (`## Published`), which
+   the website's lab-host `group_vars` pins next. Record the digest and the run in `VALIDATION.md`.
+   - If you see `STOP`, nothing was pushed. Dry-run again on `main` (step 1), then repeat this step.
+   - If the `STOP` says `git tag failed`, a tag of that name already exists in your clone (`git tag -l "v*"` lists
+     them). Ask before deleting it, because the same name may already be on GitHub.

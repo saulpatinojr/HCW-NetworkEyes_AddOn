@@ -47,11 +47,12 @@ CHANGELOG = """# Changelog
 
 def make_repo(root: Path, *, version: str = "0.1.0", changelog: str = CHANGELOG, **override: str) -> Path:
     """A minimal tree with the files the guard reads. `override` replaces one version by its label key."""
-    versions = {"toml": version, "py": version, "lock": version}
+    versions = {"toml": version, "py": version, "manifest": version, "lock": version}
     versions.update(override)
     files = {
         "pyproject.toml": f'[project]\nname = "hcw-addon-network-assessment"\nversion = "{versions["toml"]}"\n',
         "src/network_assessment/__init__.py": f'"""x"""\n\n__version__ = "{versions["py"]}"\nADDON_ID = "x"\n',
+        "repository.manifest.json": f'{{\n  "name": "x",\n  "version": "{versions["manifest"]}"\n}}\n',
         "uv.lock": (
             "version = 1\n\n"
             f'[[package]]\nname = "hcw-addon-network-assessment"\nversion = "{versions["lock"]}"\n\n'
@@ -74,7 +75,7 @@ def problems(root: Path, tag: str | None = None) -> list[str]:
 def test_this_repository_is_consistent():
     found, errors = guard.read_versions(ROOT)
     assert errors == []
-    assert len(found) == 3 and len(set(found.values())) == 1
+    assert len(found) == 4 and len(set(found.values())) == 1
     assert problems(ROOT) == []
 
 
@@ -91,7 +92,7 @@ def test_consistent_tree_passes(tmp_path):
     assert problems(root, "refs/tags/v0.1.0") == []
 
 
-@pytest.mark.parametrize("which", ["toml", "py", "lock"])
+@pytest.mark.parametrize("which", ["toml", "py", "manifest", "lock"])
 def test_any_single_disagreeing_file_fails(tmp_path, which):
     root = make_repo(tmp_path, **{which: "0.1.1"})
     found = problems(root)
@@ -120,6 +121,12 @@ def test_missing_and_unreadable_sources_are_reported_not_raised(tmp_path):
     assert any("cannot read uv.lock" in p for p in problems(root))
     (root / "pyproject.toml").write_text("not [valid toml", encoding="utf-8")
     assert any("cannot read pyproject.toml" in p for p in problems(root))
+    (root / "repository.manifest.json").write_text("{not json", encoding="utf-8")
+    assert any("cannot read repository.manifest.json" in p for p in problems(root))
+    (root / "repository.manifest.json").write_text('["no", "version"]', encoding="utf-8")
+    assert any("no version found in repository.manifest.json" in p for p in problems(root))
+    (root / "repository.manifest.json").unlink()
+    assert any("cannot read repository.manifest.json" in p for p in problems(root))
 
 
 @pytest.mark.parametrize("tag", ["v0.1.1", "0.1.0", "v0.1", "v0.1.0-rc.1", "release-1", "vtest", "v0.1.0 "])

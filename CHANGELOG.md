@@ -6,16 +6,21 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Added
 
-- **A release guard, the same one Cloud Crawler has.** `scripts/check_release_version.py` checks that `pyproject.toml`,
-  `__version__` in `src/network_assessment/__init__.py` and the `hcw-addon-network-assessment` entry of `uv.lock` name
-  the same version (on every pull request, in the `lint` job of `ci.yml` and in `make lint`). In `publish-images.yml`
-  it runs before anything is built: on a `v*` tag it also checks that the tag matches that version, that `CHANGELOG.md`
-  has a dated, non-empty section for it with nothing left under `[Unreleased]`, and that the commit is on `main`; a
-  manual run (the dry run) runs the same checks with `--rehearse`, so a green dry run means the tag will pass them too.
-  A tag that fails is refused before any image is pushed. The checkout in that workflow now fetches the full history
-  (`fetch-depth: 0`), which the "is the commit on `main`" check needs. Tests: `tests/unit/test_release_guard.py` and
+- **A release guard, the same one Cloud Crawler has.** `scripts/check_release_version.py` checks that all four version
+  places name the same version: `pyproject.toml`, `__version__` in `src/network_assessment/__init__.py`, `version` in
+  `repository.manifest.json` and the `hcw-addon-network-assessment` entry of `uv.lock`. It runs on every pull request,
+  in the `lint` job of `ci.yml` and in `make lint`. In `publish-images.yml` it runs before anything is built. On a `v*`
+  tag it also checks that the tag matches that version, that `CHANGELOG.md` has a dated section for it that is not
+  empty, that nothing is left under `[Unreleased]`, and that the commit is on `main`. A manual run (the dry run) runs the
+  same checks with `--rehearse`, so a green dry run means the tag will pass them too. A tag that fails is refused before
+  any image is pushed. That includes a release-candidate tag such as `vX.Y.Z-rc.N`: it publishes nothing, but its name
+  is used up, because a pushed tag is never moved or reused. The checkout in that workflow now fetches the full history
+  (`fetch-depth: 0`), which the "is the commit on `main`" check needs. Run the script with `uv run`, because it needs
+  Python 3.14 or newer. Tests: `tests/unit/test_release_guard.py` and
   `tests/security/test_publish_images_release_guard.py`. How to release is now written down in the runbook's
-  "Releasing a version" section (`docs/operations/runbook.md`).
+  "Releasing a version" section (`docs/operations/runbook.md`). That section's two owner lines are guarded: the dry
+  run's line waits for the run to finish, and the tag line refuses with `STOP` unless the newest manual run on `main` is
+  green on exactly the commit `main` points at.
 
 ## [0.1.6] - 2026-12-16
 

@@ -6,9 +6,9 @@
 # Until the owner creates the OIDC connection and sets DOCKERHUB_ENABLED=true / DOCKERHUB_CONNECTION=<uuid>, the push is
 # skipped and the website row stays `coming`.
 # A manual run (workflow_dispatch) is a dry run: it builds, checks the boundary and scans, and never pushes, because the
-# Docker connection only trusts tags. Before anything is built, scripts/check_release_version.py checks that the tag,
-# pyproject.toml, __version__ and uv.lock agree, that CHANGELOG.md has a dated section for the version and nothing left
-# under [Unreleased], and that the commit is on main. The dry run runs the SAME checks with --rehearse (the tag is taken
+# Docker connection only trusts tags. Before anything is built, scripts/check_release_version.py checks that the tag and
+# all four version places (pyproject.toml, __version__, repository.manifest.json and uv.lock) agree, that CHANGELOG.md has
+# a dated section for the version and nothing left under [Unreleased], and that the commit is on main. The dry run runs the SAME checks with --rehearse (the tag is taken
 # to be v + the package version), so a green dry run on the commit you tag means the tag will pass them too.
 name: publish-images
 on:
