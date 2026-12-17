@@ -21,6 +21,32 @@ All notable changes to this repository are recorded here. The format follows Kee
   "Releasing a version" section (`docs/operations/runbook.md`). That section's two owner lines are guarded: the dry
   run's line waits for the run to finish, and the tag line refuses with `STOP` unless the newest manual run on `main` is
   green on exactly the commit `main` points at.
+- **A picture of the tool in the README.** `README.md` now shows the pane after a run on the built-in fictional sample
+  (`docs/assets/network-assessment-sample-result.png`, listed in `repository.manifest.json`), with links to the two
+  pages that describe what a run gives back. The sample's subscriptions are `00000000-0000-0000-0000-000000000001` and
+  `…0002` and its resources are named `hcw-sample-*`; nothing in the picture is real.
+
+### Fixed
+
+- **The start screen of the pane no longer overlaps itself, and the findings table fits its box.** Three faults, all in
+  how the pane is drawn (`web/styles.css`, and one class name in `web/app.js`); no text, behaviour or message to the
+  website changed.
+  - The dashed box you drop a file on sat on top of the paragraph above it and the buttons below it. It is a `<label>`,
+    which a browser lays out as part of a line of text unless told otherwise, so its 24px of padding spilled over its
+    neighbours. `.dropzone` now has `display: block` and `margin-top: 10px`.
+  - "Download sample JSON" and "Download sample CSV" were dark and underlined while "Use the sample export" beside
+    them was light. The two downloads are links (`<a class="button secondary">`) and the rule for the light style was
+    written for `button.secondary` only. `a.button` and `a.button.secondary` now give links the same look.
+  - In the findings table the "Fact" column ran past the right edge of its box and had to be scrolled sideways, even on
+    a wide screen. Long names with no space in them (a resource type such as
+    `frontDoorWebApplicationFirewallPolicies`, a resource id inside a fact) could not wrap, so the table grew wider
+    than its box. The Type and Fact cells now carry the class `wrap` (`td.wrap { overflow-wrap: anywhere; min-width:
+    14em; }`), which lets a long name break and keeps both columns readable. On a phone-width screen the table still
+    scrolls sideways inside its box, as before.
+
+  The first two rules are the ones Cloud Crawler's pane already has. **The live tool keeps the old look until the next
+  release:** the website shows the published image, and a new image is published only when the owner cuts the next
+  version tag. This entry does not change the version.
 
 ## [0.1.6] - 2026-12-16
 
