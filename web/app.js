@@ -232,9 +232,9 @@
       tr.appendChild(el('td', 'mono', f.ruleId));
       tr.appendChild(el('td', 'sev-' + f.severity, f.severity));
       tr.appendChild(el('td', null, shortName(f.resourceId)));
-      tr.appendChild(el('td', 'small', (f.resourceType || '').replace(/^Microsoft\.Network\//, '')));
+      tr.appendChild(el('td', 'small wrap', (f.resourceType || '').replace(/^Microsoft\.Network\//, '')));
       tr.appendChild(el('td', 'small', f.category || ''));
-      tr.appendChild(el('td', 'small', f.observedState ? f.observedState.fact : ''));
+      tr.appendChild(el('td', 'small wrap', f.observedState ? f.observedState.fact : ''));
       var open = function () { state.selected = i; renderDetail(f); renderFindings(); };
       tr.addEventListener('click', open);
       tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });

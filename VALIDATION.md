@@ -3,6 +3,30 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-17 (pane layout fixes and a picture in the README)
+
+This run changes how the pane is drawn and adds one picture to `README.md`; it changes no behaviour, no text in the
+pane and no version. Three faults were fixed: the dashed file drop box overlapped the paragraph above it and the buttons
+below it, the two "Download sample" links looked different from the "Use the sample export" button beside them, and the
+findings table ran past the right edge of its box at a 1280-pixel-wide window. The fix is in `web/styles.css` (four
+lines) and one class name on two table cells in `web/app.js`. It reaches the live tool only with the next release tag.
+
+Toolchain: Linux cloud session, no Docker daemon. uv 0.13.17 (newer than the 0.13.8 `ci.yml` pins; the only uv here
+that can use the installed CPython 3.15.3) with CPython 3.15.3. Node 24 with Playwright 1.63.0 and its Chromium, already
+installed in the session.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync` | yes | nothing to install; `uv.lock` unchanged |
+| `uv run ruff check .`, `uv run ruff format --check .` | yes | `All checks passed!`; 78 files already formatted |
+| `uv run python scripts/rules-doc.py --check` | yes | `docs/rules/catalog.md is in sync (422 lines)` |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1647 passed; coverage 97.07% (gate 85%) |
+| The browser suite (`tests/e2e`, `@playwright/test@1.63.0`, Chromium) | yes, started differently from `make e2e` | 4 passed. `make e2e` downloads Playwright with `npx` and lets it start the two test servers on every network interface; here Playwright 1.63.0 came from a scratch folder and the two servers were started by hand on `127.0.0.1` (ports 8623 and 8624, passed in as `NA_E2E_PORT` and `NA_E2E_HOST_PORT`, with the same settings the suite's config gives them), with `--trace off`. Both servers were stopped afterwards |
+| The pane by eye, before and after, light and dark theme, 1280 and 390 pixels wide | yes | at 1280: the drop box no longer overlaps its neighbours, the three sample controls look the same, and the findings table is exactly as wide as its box (1032 pixels; before, 1250 in a 1032-pixel box). At 390 the table still scrolls sideways inside its box, as before |
+| A page wider than a 390-pixel screen on the result view | yes, measured | **not fixed, not caused by this change**: the page measures 462 pixels wide at a 390-pixel window both before and after; the element responsible was not found |
+| An image build, Trivy, gitleaks, actionlint, zizmor, hadolint | **no** | no Docker daemon and the tools are not installed here; no workflow or Dockerfile changed, and CI runs them |
+
 ## Run 2026-12-16 (release 0.1.6 prepared)
 
 This run prepares the version bump only and publishes nothing. The reason for the release is a new build of the image

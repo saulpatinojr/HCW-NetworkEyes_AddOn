@@ -23,6 +23,14 @@ production.
 You can also run it on your own machine with the Quick start below and open
 `http://127.0.0.1:8080`. There is no account and nothing to install in Azure: you export, you upload, you read.
 
+![The Network Assessment pane after a run on the built-in sample: seven summary tiles (45 findings, of which 3 critical, 11 high, 19 medium, 10 low and 2 informational, and 11 rules the export cannot answer), a note that the topology is hub-spoke with two hubs and two spokes, and the start of the findings table with its rule, severity, resource, type, category and observed fact columns.](docs/assets/network-assessment-sample-result.png)
+
+*What a run looks like.* The picture shows the built-in fictional sample ("Use the sample export" in the pane), not a
+real estate: its subscriptions are `00000000-0000-0000-0000-000000000001` and `…0002`, and every resource is named
+`hcw-sample-*`. What you get back is described in [`docs/demo/output-bundle.md`](docs/demo/output-bundle.md) (the files
+in the report bundle) and [`docs/demo/user-guide.md`](docs/demo/user-guide.md) (the export commands, what the pane
+does, and what an export cannot show).
+
 > **Status:** lab edition, not production. Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). The engine is
 > the App's released wheel; every rule's reference link and every compliance-framework reference is marked `[VERIFY]`
 > until the owner confirms it ([`NOTICE`](NOTICE)).
