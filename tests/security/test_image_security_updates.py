@@ -15,6 +15,9 @@ shipped 3.0.3, so no base bump could clear it (saulpatinojr/HCW-HybridCloudWorks
 - the upgrade RUN is not chained to an unscoped `|| true` (that is how the earlier Dockerfile swallowed a failed
   upgrade), and the apt lists leave the layer.
 
+The last two tests pin the image checks for three base-image findings Debian will not fix in Debian 13 (no sqlite3
+program, no dpkg-source, no yi_US/CP1255/CP1258 locale) in both workflows that build the image.
+
 These are static checks of the Dockerfile and workflow text. That the built image really carries the upgraded apt is
 proven by building it (the `image` job of ci.yml) and by the website's weekly Scout check of the published image.
 """
@@ -161,3 +164,54 @@ def test_ci_image_build_passes_a_per_run_cache_bust() -> None:
     command = re.sub(r"\\\n\s*", " ", builds[0])
     assert "--build-arg EDITION=lab" in command, command
     assert '--build-arg "PUBLISH_CACHE_BUST=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in command, command
+
+
+# Three HIGH findings in the Debian 13 base that Debian will never fix there (all no-dsa). The scan in
+# publish-images.yml is fixed-only (`ignore-unfixed: true`), so it never shows them. Each one is reachable only
+# through a program or a locale the image does not have, so both workflows check the built image for all three, and a
+# check that disappears from either file fails here. That the image really passes them is proven by building it in CI.
+# The value is what follows `sh` on the command line.
+NO_DSA_PROBES = {
+    "CVE-2026-119586": '-c "command -v sqlite3"',
+    "CVE-2026-91094": '-c "command -v dpkg-source"',
+    "CVE-2026-146838": (
+        """-c 'l=$(locale -a) || exit 0; printf "%s\\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; """
+        """case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*) exit 0;; esac; exit 1'"""
+    ),
+}
+
+
+def _job_steps(name: str, job: str) -> list[str]:
+    """The steps of one job of a workflow, comment lines removed."""
+    code = _code(WORKFLOWS / name)
+    jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", code.split("\njobs:\n", 1)[1]))
+    return re.split(r"(?m)^ {6}- ", jobs[job])[1:]
+
+
+def _assert_probes(steps: list[str], run: str, where: str) -> None:
+    for cve, probe in NO_DSA_PROBES.items():
+        command = f"if docker run --rm {run} {probe}; then"
+        holding = [s for s in steps if command in s]
+        assert len(holding) == 1, f"{where}: the check for {cve} (`{command}`) is missing or repeated"
+        after = holding[0].split(command, 1)[1].lstrip()
+        assert after.startswith('echo "::error') and cve in after.split("\n", 1)[0], (
+            f"{where}: the check for {cve} does not print an ::error:: line naming the CVE"
+        )
+        assert re.match(r'echo "::error[^\n]*"; exit 1', after), f"{where}: the check for {cve} does not exit 1"
+        assert "continue-on-error" not in holding[0], f"{where}: the step with the {cve} check may fail quietly"
+
+
+def test_ci_image_job_checks_the_three_no_dsa_preconditions() -> None:
+    """ci.yml's `image` job runs on every pull request, so a new package that brings one of them back fails there."""
+    # The job's other checks set the entrypoint (`--entrypoint python addon:ci`); these run sh the same way.
+    _assert_probes(_job_steps("ci.yml", "image"), "--entrypoint sh addon:ci", "ci.yml image job")
+
+
+def test_publish_boundary_step_checks_the_three_no_dsa_preconditions_before_the_scan() -> None:
+    """publish-images.yml checks the same three in its boundary step, before the scan and the push."""
+    steps = _job_steps("publish-images.yml", "build-scan-publish")
+    boundary = [s for s in steps if s.startswith("name: Edition boundary inside the image")]
+    assert len(boundary) == 1, "publish-images.yml has no single edition-boundary step"
+    _assert_probes(boundary, '"${IMAGE}:scan" sh', "publish-images.yml boundary step")
+    scan = next(i for i, s in enumerate(steps) if "aquasecurity/trivy-action@" in s)
+    assert steps.index(boundary[0]) < scan, "the boundary step must run before the scan and the push"

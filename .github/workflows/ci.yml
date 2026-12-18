@@ -171,6 +171,25 @@ jobs:
             docker run --rm --entrypoint test addon:ci -s "/usr/share/licenses/${f}" || { echo "::error file=infrastructure/docker/Dockerfile::/usr/share/licenses/${f} is missing or empty in the built image"; exit 1; }
           done
           echo "image licence label: ${have}; licence texts under /usr/share/licenses/"
+      # Three HIGH findings in the Debian 13 base will never be fixed there (Debian marks them no-dsa), and the scan in
+      # publish-images.yml reports only findings that have a fix, so it never shows them. Each one can be reached only
+      # through a program or a locale the image does not have; these checks fail the build if one ever arrives.
+      - name: The image has no sqlite3 program, no dpkg-source and no Yiddish (CP1255) locale
+        run: |
+          set -euo pipefail
+          # CVE-2026-119586 (libsqlite3-0): the flaw is in the sqlite3 program's .recover command, not in the library.
+          if docker run --rm --entrypoint sh addon:ci -c "command -v sqlite3"; then
+            echo "::error file=infrastructure/docker/Dockerfile::the sqlite3 program is in the image, so CVE-2026-119586 can be reached"; exit 1
+          fi
+          # CVE-2026-91094 (dpkg): the flaw is in dpkg-source, which comes with dpkg-dev, not with dpkg itself.
+          if docker run --rm --entrypoint sh addon:ci -c "command -v dpkg-source"; then
+            echo "::error file=infrastructure/docker/Dockerfile::dpkg-source is in the image, so CVE-2026-91094 can be reached"; exit 1
+          fi
+          # CVE-2026-146838 (glibc): needs a yi_US, CP1255 or CP1258 locale; this also fails if locale -a cannot run.
+          if docker run --rm --entrypoint sh addon:ci -c 'l=$(locale -a) || exit 0; printf "%s\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*) exit 0;; esac; exit 1'; then
+            echo "::error file=infrastructure/docker/Dockerfile::the image has a yi_US, CP1255 or CP1258 locale (or locale -a cannot run), so CVE-2026-146838 can be reached"; exit 1
+          fi
+          echo "no sqlite3 program, no dpkg-source and no yi_US, CP1255 or CP1258 locale in the image"
   test:
     runs-on: ubuntu-26.04
     steps:

@@ -48,6 +48,22 @@ All notable changes to this repository are recorded here. The format follows Kee
   release:** the website shows the published image, and a new image is published only when the owner cuts the next
   version tag. This entry does not change the version.
 
+### Security
+
+- **The image is now checked for the three things that would make three known base-image flaws reachable.** The image
+  is built on Debian 13 (`python:3.15.3-slim-trixie`), whose packages carry three HIGH findings that Debian has said it
+  will not fix in Debian 13 (it marks them `no-dsa`, meaning "no security update planned"): CVE-2026-119586 in
+  `libsqlite3-0`, CVE-2026-91094 in `dpkg` and CVE-2026-146838 in glibc. The scan before publishing reports only
+  findings that have a fix, so these three never show there. Each one can only be reached through something this
+  image does not have: the `sqlite3` command-line program (the flaw is in its `.recover` command), the `dpkg-source`
+  program (it comes with `dpkg-dev`, not with `dpkg`), or a Yiddish locale (`yi_US`), the only one that uses the CP1255
+  character set, or a CP1258 one. The `image` job of `ci.yml` (every pull request) and the boundary step of
+  `publish-images.yml` (dry runs and tags, before the scan) now run three commands inside the built image and fail
+  with an `::error::` line naming the CVE if any of them is there. The locale check also fails if `locale -a` cannot
+  run, so a broken check cannot pass by accident. The commands are the ones Cloud Crawler's App already uses.
+  `tests/security/test_image_security_updates.py` fails if any of the three is removed from either workflow. Nothing
+  in the image changed, and this entry does not change the version.
+
 ## [0.1.6] - 2026-12-16
 
 This release republishes the image on `python:3.15.3-slim-trixie` (index digest `sha256:b70a7fb3e60c…`), so that the lab
