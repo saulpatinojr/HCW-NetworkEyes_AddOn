@@ -21,11 +21,11 @@
     "scripts/rules-doc.py", "scripts/package-repository.sh", "scripts/package-repository.ps1", "scripts/check_release_version.py", "scripts/report_unaccepted_findings.py", ".trivyignore.yaml",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md", ".github/copilot-instructions.md",
     ".github/workflows/ci.yml", ".github/workflows/security.yml", ".github/workflows/publish-images.yml", ".github/workflows/core-update.yml",
-    ".github/workflows/iac-validate.yml", ".github/workflows/coder-template.yml",
+    ".github/workflows/iac-validate.yml", ".github/workflows/coder-template.yml", ".github/workflows/register-expiry.yml",
     "infrastructure/README.md", "infrastructure/docker/Dockerfile", "infrastructure/docker/versions.env", "infrastructure/coder/template/main.tf",
     "tests/conftest.py", "tests/unit/test_api.py", "tests/unit/test_engine.py", "tests/unit/test_sample_expectations.py",
     "tests/contract/test_openapi_routes.py", "tests/security/test_edition_boundary.py",
-    "tests/security/test_no_secrets.py", "tests/security/test_image_licences.py", "tests/security/test_trivyignore_register.py", "tests/security/test_logging_content_free.py", "tests/end_to_end/test_repository_manifest.py",
+    "tests/security/test_no_secrets.py", "tests/security/test_image_licences.py", "tests/security/test_trivyignore_register.py", "tests/security/test_register_expiry_workflow.py", "tests/security/test_logging_content_free.py", "tests/end_to_end/test_repository_manifest.py",
     "tests/e2e/lab.spec.ts", "tests/e2e/host-page.html", "tests/e2e/playwright.config.ts"
   ],
   "packageExcludes": [".git/", ".venv/", "__pycache__/", "*.pyc", ".pytest_cache/", ".ruff_cache/", ".coverage", "htmlcov/", "node_modules/", "test-results/", "playwright-report/", ".env", "*.zip", "*.log", ".local/", "data/", ".DS_Store", "hcw-networkeyes-addon.zip"]

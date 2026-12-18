@@ -3,6 +3,23 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-18, third change (Trivy version pinned; weekly register reminder)
+
+Two follow-ups to the register. The Trivy action now installs Trivy v0.76.1 instead of its default v0.70.0, on the
+gate of `publish-images.yml` and on the scan in `iac-validate.yml` (the register pass reuses the gate's copy). A new
+workflow, `register-expiry.yml`, opens one issue every Monday when an entry of `.trivyignore.yaml` is due within 14
+days. Nothing was published and no version changed.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync`; `uv run ruff check .`, `uv run ruff format --check .`; `uv run python scripts/rules-doc.py --check`; `uv run python scripts/check_release_version.py` | yes | nothing to install; `All checks passed!`; 81 files already formatted; `docs/rules/catalog.md is in sync (422 lines)`; `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src`, with mikefarah's yq v4.55.1 (the version on GitHub's `ubuntu-26.04` runner) first on PATH | yes | 1725 passed; coverage 97% |
+| How the action installs Trivy, read from its `action.yaml` at the pinned commit `ed142fd` and from `aquasecurity/setup-trivy` at `3fb12ec` | yes | input `version` (default `v0.70.0`) goes to setup-trivy, which runs Trivy's `contrib/install.sh` (pinned commit `75c4dc0`); that script checks the download against `trivy_<version>_checksums.txt` from the same release. The setup step is skipped when `skip-setup-trivy` is `true`, which is how the register pass reuses the gate's binary. `trivy_0.76.1_checksums.txt` was downloaded from the v0.76.1 release, so that release exists |
+| The new tests bite | yes | 19 deliberate breaks, each undone afterwards, each turned a test red: the gate's version removed or set to 0.71.0; the `iac-validate.yml` version removed or set to 0.70.0; a version added to the register pass; and, in `register-expiry.yml`, the cron changed, a `push` trigger added, a top-level permission added, a job permission added, checkout unpinned, a `${{ }}` written into the script, the window made 30 days, the open-issue check, the empty-register check, the open-count check, the id check and the date check each removed, the due comparison and the nothing-due exit each changed |
+| actionlint 1.7.12, zizmor 1.31.1 `--offline` | yes | no findings (zizmor: 3 ignored, 41 suppressed; `ci.yml` is unchanged, so the `ci.yml:241` ignore still names the Playwright install line) |
+| The register-expiry test runs the real yq, after a review found the first draft's yq expression broken | yes | the first draft of this change read `.expired_at + " " + .id`; yq reads the unquoted `expired_at: 2027-01-23` as a timestamp, so the expression failed ("unable to parse duration") and every scheduled run would have gone red, while the regex stand-in `yq` the test used then passed. The step now reads `"\(.expired_at) \(.id)"`, the stand-in is gone, and the tests run the real yq (skipped only where `yq --version` does not say mikefarah). Five more deliberate breaks, each undone afterwards, each turned a test red: the old expression back (12 tests red, among them a test that runs it on purpose), the CVE/GHSA id check loosened, the date check loosened, the closing sentence of the issue removed, the runner set back to `ubuntu-24.04`. With a non-mikefarah `yq` first on PATH the run-the-script tests are skipped, as intended |
+| A real run of either workflow on GitHub, Trivy 0.76.1 against the image | **no** | no Docker daemon here and no run from this session. The script's test runs the same yq release as the `ubuntu-26.04` runner, but not the runner itself or the real `gh`; the first scheduled or manual run of `register-expiry.yml` and the first manual run of `publish-images.yml` after the merge are the checks |
+
 ## Run 2026-12-18, second change (review fixes to the accepted-risk register)
 
 Review fixes on top of the register change below. The register pass now has `cache: "false"`,
