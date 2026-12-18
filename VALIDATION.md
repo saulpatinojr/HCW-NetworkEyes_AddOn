@@ -3,6 +3,31 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-18 (the image scan's accepted-risk register)
+
+This run adds a second image scan to `publish-images.yml`, after the existing gate. The gate is unchanged: HIGH and
+CRITICAL findings that have a fix still fail the run, and it still does not read any ignore file. The new register pass
+includes the findings that have no fix yet, leaves out the ones accepted in `.trivyignore.yaml` (new, 14 entries), and
+reports the rest as warnings and a summary table without failing the run (`scripts/report_unaccepted_findings.py`).
+Nothing was published and no version changed.
+
+Toolchain: Linux cloud session, no Docker daemon. uv 0.13.17 with CPython 3.15.3; Trivy 0.69.3 (the workflow itself
+runs the Trivy the pinned action installs, v0.70.0 by its default); actionlint 1.7.12 and zizmor 1.31.1, the versions
+`ci.yml` pins.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync` | yes | nothing to install; `uv.lock` unchanged |
+| `uv run ruff check .`, `uv run ruff format --check .` | yes | `All checks passed!`; 80 files already formatted |
+| `uv run python scripts/rules-doc.py --check` | yes | `docs/rules/catalog.md is in sync (422 lines)` |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1686 passed; coverage 97.07% (gate 85%) |
+| The new test bites | yes | four deliberate breaks, each undone afterwards: an end date more than 180 days ahead, a different owner, the register given to the gate, and the register pass told to skip unfixed findings; each turned `tests/security/test_trivyignore_register.py` red |
+| Trivy with the register, against the published `hybridcloudworks/img-ne-lab-addon:v0.1.6` | yes | HIGH/CRITICAL with the register: 0 left. With one entry removed: exactly that id left. Without naming any ignore file, run from the repository root (as the gate runs): all 14 still reported, so the gate does not pick up `.trivyignore.yaml` by itself |
+| The reasons in `.trivyignore.yaml`, against the files of the published `v0.1.6` image (downloaded layer by layer from the registry, not run) | yes | `infocmp`, `nsenter` and `mount` present; `sqlite3`, `dpkg-source`, `getfacl`, `setfacl`, `homectl` and `systemd-homed` absent; `/etc/fstab` has no entries; no `Archive/Tar.pm`; the only compiled locale is `C.utf8`; `libsqlite3` is linked only by Python's `_sqlite3` module and `liblastlog2`; `libacl` only by `cp`, `mv`, `install`, `sed`, `tar`, `useradd` and `usermod`. Importing all 54 application and engine modules (engine 0.1.5, as in the image) on CPython 3.15.3 in this repository's environment loaded neither `sqlite3`, `libsqlite3` nor `libacl` |
+| actionlint, zizmor on `.github/workflows/` | yes | no findings (zizmor: 3 ignored, 39 suppressed, as before) |
+| The workflow itself on GitHub (the two scans in a real run), an image build, hadolint | **no** | no Docker daemon here; the first manual run of `publish-images.yml` (a dry run) after the merge is the check |
+
 ## Run 2026-12-17 (pane layout fixes and a picture in the README)
 
 This run changes how the pane is drawn and adds one picture to `README.md`; it changes no behaviour, no text in the

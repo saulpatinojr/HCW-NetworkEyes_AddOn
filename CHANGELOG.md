@@ -6,6 +6,19 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Added
 
+- **The image scan now also lists the findings nobody has decided about yet, and a register records the ones that
+  were.** Until now the scan in `publish-images.yml` looked only at HIGH and CRITICAL findings that already have a fix
+  (that is the gate, and it still fails the run and publishes nothing when it finds one, exactly as before). Findings in
+  the Debian base image that have no fix yet were never shown. A second scan, the register pass, now runs right after
+  the gate with the same pinned scanner: it includes the unfixed findings, leaves out the ones accepted in the new
+  accepted-risk register `.trivyignore.yaml`, and shows each one left as a warning on the run and in a table in the
+  run's summary (`scripts/report_unaccepted_findings.py`). It never fails the run. The gate does not read the register,
+  so an entry can never hide a finding that has a fix. The register starts with the 14 unfixed HIGH findings of the
+  published `v0.1.6` image, each with a reason written for this image and checked against its files, the owner
+  `saulpatinojr` and an end date of 2027-01-23; the owner accepts them by merging. Each entry needs an id, a reason of
+  at least 12 words, that owner and an end date no more than 180 days ahead, and `tests/security/test_trivyignore_register.py`
+  fails on a missing field, a duplicate, or a date that has passed, so a stale decision is read again. The model is the
+  one the Cloud Crawler appliance (`saulpatinojr/HCW-CloudCrawler_App`) already uses.
 - **A release guard, the same one Cloud Crawler has.** `scripts/check_release_version.py` checks that all four version
   places name the same version: `pyproject.toml`, `__version__` in `src/network_assessment/__init__.py`, `version` in
   `repository.manifest.json` and the `hcw-addon-network-assessment` entry of `uv.lock`. It runs on every pull request,
