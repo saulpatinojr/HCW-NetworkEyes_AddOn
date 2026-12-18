@@ -260,6 +260,80 @@ def test_the_gate_still_fails_on_fixable_high_and_critical_and_never_reads_the_r
         assert forbidden not in gate, f"the gate must not have {forbidden}"
 
 
+TRIVY_FLOOR = (0, 72, 0)  # the plugin path-traversal fix, GHSA-69fq-xp46-6x23
+TRIVY_VERSION = re.compile(r'version: "v(\d+)\.(\d+)\.(\d+)"')
+
+
+def _trivy_steps() -> list[tuple[str, str]]:
+    """(workflow file name, step text) for every step in any workflow that uses the Trivy action."""
+    found = []
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
+        code = "\n".join(
+            line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#")
+        )
+        for step in re.split(r"(?m)^(?=\s+- )", code):
+            if re.search(r"(?m)^\s+(?:- )?uses: " + re.escape(TRIVY_ACTION), step):
+                found.append((path.name, step))
+    return found
+
+
+def trivy_version_problems(steps: list[tuple[str, str]]) -> list[str]:
+    """Each step that installs Trivy must pin a version of 0.72.0 or later; a step that skips setup reuses the binary
+    an earlier step installed and must not name a version of its own (the action would ignore it)."""
+    problems = []
+    for name, step in steps:
+        versions = TRIVY_VERSION.findall(step)
+        if "skip-setup-trivy: true" in step:
+            if versions:
+                problems.append(f"{name}: a step that skips setup names a version it would not install")
+            continue
+        if len(versions) != 1:
+            problems.append(f"{name}: a Trivy step does not pin the Trivy version (the action alone installs v0.70.0)")
+        elif tuple(int(part) for part in versions[0]) < TRIVY_FLOOR:
+            problems.append(f"{name}: Trivy v{'.'.join(versions[0])} is older than 0.72.0 (GHSA-69fq-xp46-6x23)")
+    return problems
+
+
+def test_every_trivy_step_that_installs_trivy_pins_0_72_0_or_later():
+    steps = _trivy_steps()
+    assert {name for name, _ in steps} >= {"publish-images.yml", "iac-validate.yml"}, steps
+    assert trivy_version_problems(steps) == []
+
+
+def test_the_gate_installs_the_pinned_trivy_and_the_register_pass_reuses_it():
+    steps = _steps()
+    gate = steps[_index(steps, "name: Scan before publishing")]
+    assert 'version: "v' in gate and "skip-setup-trivy" not in gate, "the gate is the step that installs Trivy"
+
+
+@pytest.mark.parametrize(
+    "step, expected",
+    [
+        ("- uses: aquasecurity/trivy-action@x\n  with: { image-ref: i }", "does not pin"),
+        ('- uses: aquasecurity/trivy-action@x\n  with: { version: "v0.70.0" }', "older than 0.72.0"),
+        ('- uses: aquasecurity/trivy-action@x\n  with: { version: "v0.71.9" }', "older than 0.72.0"),
+        (
+            '- uses: aquasecurity/trivy-action@x\n  with: { skip-setup-trivy: true, version: "v0.76.1" }',
+            "would not install",
+        ),
+    ],
+    ids=["no-version", "action-default", "just-below", "version-on-a-skipped-setup"],
+)
+def test_each_way_the_trivy_version_can_be_wrong_is_reported(step, expected):
+    problems = trivy_version_problems([("example.yml", step)])
+    assert len(problems) == 1 and expected in problems[0], problems
+
+
+def test_the_floor_itself_and_newer_versions_pass():
+    for version in ("v0.72.0", "v0.76.1", "v1.0.0"):
+        assert (
+            trivy_version_problems(
+                [("e.yml", f'- uses: aquasecurity/trivy-action@x\n  with: {{ version: "{version}" }}')]
+            )
+            == []
+        )
+
+
 def test_no_trivy_setting_is_given_to_the_whole_workflow_or_job():
     """A TRIVY_ variable at workflow or job level would reach the gate too (TRIVY_SKIP_DB_UPDATE there would let the
     gate scan with an old database). Such settings belong on the register pass only."""
