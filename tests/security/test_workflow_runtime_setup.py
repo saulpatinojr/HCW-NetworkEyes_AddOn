@@ -280,7 +280,13 @@ RUNNER_DEFAULT_ALLOWED: dict[str, str] = {
     "only as plain text > python": (
         "its inline uv.lock check is standard library only (tomllib, in every Python since 3.11), and the job holds "
         "the App key, so it installs nothing, not even an interpreter (the comment above the call says so)"
-    )
+    ),
+    "publish-images.yml > build-scan-publish > Report the findings the register does not accept (warnings and a "
+    "summary table, does not fail the run) > python": (
+        "it runs under if: always() so the register report still appears when an earlier step broke; normally "
+        "setup-python has run, and if setup-python itself failed the runner's Python runs it, which is enough because "
+        "scripts/report_unaccepted_findings.py is standard library only and only reads a report and writes warnings"
+    ),
 }
 
 # Steps that start a runtime through a script they run, which the command check cannot see in the `run:` text. Each

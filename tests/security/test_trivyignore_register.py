@@ -9,10 +9,10 @@ accepts, and turns the rest into warnings and a summary table without failing th
 Three things are checked here. Every entry of the register has an id, a reason a stranger can check, an owner and an
 expiry date no more than 180 days ahead, and none is past its expiry (a stale decision turns this test red on every pull
 request until someone reads the entry again). The workflow keeps the gate as it is and runs the register pass after it,
-with the register. The report script lists what it should and never fails. These are static checks of the files and
-unit tests of the script; they do not prove how Trivy or GitHub behave (the scans that do are in VALIDATION.md). The
-register format and its rules are the ones the Cloud Crawler appliance uses (saulpatinojr/HCW-CloudCrawler_App,
-tests/unit/test_image_scan.py).
+with the register. The report script lists what it should and does not fail the run. These are static checks of the
+files and unit tests of the script; they do not prove how Trivy or GitHub behave (the scans that do are in
+VALIDATION.md). The register format and its rules are the ones the Cloud Crawler appliance uses
+(saulpatinojr/HCW-CloudCrawler_App, tests/unit/test_image_scan.py).
 """
 
 from __future__ import annotations
@@ -211,10 +211,11 @@ def test_an_empty_register_is_allowed():
     assert parse_register("vulnerabilities: []\n") == []
 
 
-def test_no_plain_trivyignore_file_exists_that_the_gate_would_read_by_itself():
-    """Trivy reads `.trivyignore` from the working folder when no ignore file is named. The gate names none, so such a
-    file at the root would quietly reach the gate and could hide a finding that has a fix."""
-    assert not (ROOT / ".trivyignore").exists()
+def test_no_plain_trivyignore_or_trivy_config_file_exists_that_the_gate_would_read_by_itself():
+    """Trivy reads `.trivyignore` and its config file `trivy.yaml` from the working folder when none is named. The gate
+    names neither, so such a file at the root would quietly reach the gate and could hide a finding that has a fix."""
+    for name in (".trivyignore", "trivy.yaml", "trivy.yml"):
+        assert not (ROOT / name).exists(), f"{name} at the root would be read by the gate"
 
 
 # --- the workflow ------------------------------------------------------------------------------------------------
@@ -247,8 +248,27 @@ def test_the_gate_still_fails_on_fixable_high_and_critical_and_never_reads_the_r
     assert re.search(r"[A-Za-z0-9@/._-]+@[0-9a-f]{40} #", gate), "the Trivy action stays pinned by commit SHA"
     for setting in ('exit-code: "1"', 'severity: "HIGH,CRITICAL"', "ignore-unfixed: true"):
         assert setting in gate, f"the gate lost {setting}"
-    for forbidden in ("trivyignores", "ignorefile", "IGNOREFILE", ".trivyignore", "continue-on-error", "if:"):
+    for forbidden in (
+        "trivyignores",
+        "ignorefile",
+        "IGNOREFILE",
+        ".trivyignore",
+        "continue-on-error",
+        "if:",
+        "cache-dir",
+    ):
         assert forbidden not in gate, f"the gate must not have {forbidden}"
+
+
+def test_no_trivy_setting_is_given_to_the_whole_workflow_or_job():
+    """A TRIVY_ variable at workflow or job level would reach the gate too (TRIVY_SKIP_DB_UPDATE there would let the
+    gate scan with an old database). Such settings belong on the register pass only."""
+    body = WORKFLOW.read_text(encoding="utf-8")
+    top = re.search(r"(?ms)^env:\n(.*?)^\S", body)
+    job = re.search(r"(?ms)^  build-scan-publish:\n(.*?)^    steps:", body)
+    assert job, "the build-scan-publish job is missing"
+    for where, text in (("workflow", top.group(1) if top else ""), ("job", job.group(1))):
+        assert "TRIVY_" not in text, f"a TRIVY_ setting at {where} level reaches both scans"
 
 
 def test_the_register_pass_runs_after_the_gate_with_the_register_and_never_fails():
@@ -266,8 +286,13 @@ def test_the_register_pass_runs_after_the_gate_with_the_register_and_never_fails
         "skip-setup-trivy: true",
         "format: json",
         'output: "${{ runner.temp }}/trivy-register.json"',
+        'cache: "false"',
+        'TRIVY_SKIP_DB_UPDATE: "true"',
+        'TRIVY_SKIP_JAVA_DB_UPDATE: "true"',
+        "continue-on-error: true",
     ):
         assert setting in step, f"the register pass lost {setting}"
+    assert "cache-dir" not in step, "both scans use the default cache folder, so the register pass reads the gate's DB"
     assert 'image-ref: "${{ env.IMAGE }}:scan"' in step and 'image-ref: "${{ env.IMAGE }}:scan"' in steps[gate]
 
 
@@ -279,6 +304,8 @@ def test_the_report_step_reads_the_register_pass_and_both_come_before_the_push()
     assert register < report < publish, "gate, register pass, report, then the publishing decision"
     assert 'REPORT: "${{ runner.temp }}/trivy-register.json"' in steps[report]
     assert 'python scripts/report_unaccepted_findings.py "$REPORT"' in steps[report]
+    conditions = re.findall(r"(?m)^\s+(?:- )?if: (.*)$", steps[report])
+    assert conditions == ["always()"], "the report step runs even when the register pass breaks (if: always())"
     body = WORKFLOW.read_text(encoding="utf-8")
     assert "TRIVY_IGNOREFILE" not in body, "the register is passed to the register pass only, through trivyignores"
     assert body.count(".trivyignore.yaml") >= 1 and body.count("trivyignores:") == 1
@@ -367,6 +394,27 @@ def test_a_missing_or_unreadable_report_is_a_warning_never_a_failure(tmp_path, m
         report.write_text(content, encoding="utf-8")
     assert _script().main(["report", str(report)]) == 0
     assert "no readable report" in capsys.readouterr().out
+
+
+def test_a_summary_that_cannot_be_written_is_a_warning_not_a_failure(tmp_path, monkeypatch, capsys):
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps(REPORT), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "no-such-folder" / "summary.md"))
+    assert _script().main(["report", str(report)]) == 0
+    assert "could not write the step summary (FileNotFoundError)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a|b", "a\\|b"),
+        ("a\\|b", "a\\\\\\|b"),
+        ("a\r\nb", "a  b"),
+        ("a\rb", "a b"),
+    ],
+)
+def test_a_table_cell_cannot_break_its_row(text, expected):
+    assert _script()._cell(text) == expected
 
 
 def test_a_message_cannot_break_out_of_its_workflow_command():

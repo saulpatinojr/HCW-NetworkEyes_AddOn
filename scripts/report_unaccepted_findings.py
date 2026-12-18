@@ -1,4 +1,4 @@
-"""List the image's HIGH and CRITICAL findings that .trivyignore.yaml does not accept, without ever failing the run.
+"""List the image's HIGH and CRITICAL findings that .trivyignore.yaml does not accept; this does not fail the run.
 
 This is the second half of the image scan in `publish-images.yml`. The first half, the gate, fails the run on any HIGH
 or CRITICAL finding that has a fixed version, and it does not read `.trivyignore.yaml`. The second half runs Trivy again
@@ -9,8 +9,8 @@ script reads that report and, for each vulnerability id still in it:
 * adds a row to a table in the run's summary (`$GITHUB_STEP_SUMMARY`).
 
 Each one asks the owner to decide: accept it in `.trivyignore.yaml` with a reason, an owner and an expiry date, or act
-on it. The script always exits 0, even when the report is missing or cannot be read (it then says so in a warning),
-because the register pass informs and the gate decides.
+on it. The script exits 0 and does not fail the run: when the report is missing or cannot be read, or the summary
+cannot be written, it says so in a warning instead, because the register pass informs and the gate decides.
 
 Usage: python scripts/report_unaccepted_findings.py REPORT.json   (standard library only)
 """
@@ -62,7 +62,8 @@ def _annotation(text: str) -> str:
 
 
 def _cell(text: str) -> str:
-    return text.replace("|", "\\|").replace("\n", " ")
+    """Make text safe inside one Markdown table cell: the backslash first, so an existing `\\|` stays escaped."""
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
 def render(rows: list[dict[str, str]]) -> tuple[list[str], list[str]]:
@@ -115,8 +116,14 @@ def main(argv: list[str]) -> int:
     print(f"{len(rows)} HIGH or CRITICAL vulnerability id(s) not accepted in {REGISTER}")
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
-        with open(target, "a", encoding="utf-8") as handle:
-            handle.write("\n".join(summary) + "\n")
+        try:
+            with open(target, "a", encoding="utf-8") as handle:
+                handle.write("\n".join(summary) + "\n")
+        except OSError as error:
+            print(
+                "::warning title=Image scan register::"
+                + _annotation(f"could not write the step summary ({type(error).__name__}); the warnings above stand")
+            )
     return 0
 
 

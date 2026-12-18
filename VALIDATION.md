@@ -3,6 +3,27 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-18, second change (review fixes to the accepted-risk register)
+
+Review fixes on top of the register change below. The register pass now has `cache: "false"`,
+`TRIVY_SKIP_JAVA_DB_UPDATE` and `continue-on-error: true`, and the report step `if: always()`; the gate is unchanged.
+The report script survives a summary file it cannot write and escapes backslashes and carriage returns in table cells.
+The locale check's variable match now includes CP1258 in both workflows. The reasons in `.trivyignore.yaml` for acl,
+util-linux and glibc now name where the dropped capabilities and no-new-privileges are enforced (the way the container
+is run, not the image), say that `mount` and `umount` are setuid root, and say where `LANG=C.UTF-8` comes from.
+`.dockerignore` leaves out `.cache`. Nothing was published and no version changed.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync`; `uv run ruff check .`, `uv run ruff format --check .`; `uv run python scripts/rules-doc.py --check`; `uv run python scripts/check_release_version.py` | yes | nothing to install; `All checks passed!`; 80 files already formatted; `docs/rules/catalog.md is in sync (422 lines)`; `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1692 passed; coverage 97.07% |
+| The new tests bite | yes | 15 deliberate breaks, each undone afterwards, each turned a test red: the register pass's `cache: "false"`, `TRIVY_SKIP_JAVA_DB_UPDATE` or `continue-on-error` removed, a `cache-dir` on either scan, the report step's `if:` changed, `continue-on-error` on the gate, a `TRIVY_` variable at workflow or job level, a root `trivy.yaml`, the CP1258 case removed from `ci.yml` or `publish-images.yml`, and the three script fixes undone one at a time |
+| actionlint 1.7.12, zizmor 1.31.1 `--offline` | yes | no findings (zizmor: 3 ignored, 39 suppressed, as before; the `ci.yml:241` ignore still names the Playwright install line) |
+| Trivy 0.69.3 against the published `v0.1.6` image with the rewritten register | yes | 0 HIGH/CRITICAL left with the register, 14 without it |
+| The published `v0.1.6` image's files and config, read from the registry (layer digests checked, listed with `tar -tvzf`, nothing extracted or run) | yes | setuid root (4755): `chfn`, `chsh`, `gpasswd`, `mount`, `newgrp`, `passwd`, `su`, `umount`; setgid `shadow` (2755): `chage`, `expiry`, `unix_chkpwd`; `nsenter` 0755; `/etc/fstab` 37 bytes (the one comment line); `LANG=C.UTF-8` is set by the base image's `ENV`, before any layer of this repository's Dockerfile |
+| The mount(8) man page on man7.org | **no** | the host is not reachable from this session; the fstab reason rests on the file having no entries at all |
+| The workflow on GitHub, an image build, hadolint | **no** | no Docker daemon here; the first manual run of `publish-images.yml` after the merge is the check |
+
 ## Run 2026-12-18 (the image scan's accepted-risk register)
 
 This run adds a second image scan to `publish-images.yml`, after the existing gate. The gate is unchanged: HIGH and
