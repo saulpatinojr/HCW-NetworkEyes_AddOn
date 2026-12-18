@@ -1,7 +1,9 @@
 # Actions are pinned to full commit SHAs (version in the trailing comment); Dependabot (github-actions ecosystem) proposes updates.
 # Lab image: docker.io/hybridcloudworks/img-ne-lab-addon, published on v* tags by digest through the Docker OIDC
 # connection (conventions-publishing.md): no DOCKERHUB_USERNAME/DOCKERHUB_TOKEN secrets, workload identity only.
-# Order: build locally -> edition-boundary check inside the image -> Trivy -> push with provenance + SBOM -> attest -> digest.
+# Order: build locally -> edition-boundary check inside the image -> Trivy gate (fixable HIGH/CRITICAL fail) -> Trivy register
+# pass (unfixed HIGH/CRITICAL not accepted in .trivyignore.yaml become warnings) -> push with provenance + SBOM -> attest
+# -> digest.
 # A failing scan or boundary check publishes nothing. The website pins the printed digest in lab-host group_vars.
 # Until the owner creates the OIDC connection and sets DOCKERHUB_ENABLED=true / DOCKERHUB_CONNECTION=<uuid>, the push is
 # skipped and the website row stays `coming`.
@@ -67,7 +69,7 @@ jobs:
           if docker run --rm "${IMAGE}:scan" sh -c "command -v sqlite3"; then echo "::error::the sqlite3 program is in the image, so CVE-2026-119586 can be reached"; exit 1; fi
           if docker run --rm "${IMAGE}:scan" sh -c "command -v dpkg-source"; then echo "::error::dpkg-source is in the image, so CVE-2026-91094 can be reached"; exit 1; fi
           # CVE-2026-146838 (glibc) needs a yi_US, CP1255 or CP1258 locale; this also fails if locale -a cannot run.
-          if docker run --rm "${IMAGE}:scan" sh -c 'l=$(locale -a) || exit 0; printf "%s\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*) exit 0;; esac; exit 1'; then echo "::error::the image has a yi_US, CP1255 or CP1258 locale (or locale -a cannot run), so CVE-2026-146838 can be reached"; exit 1; fi
+          if docker run --rm "${IMAGE}:scan" sh -c 'l=$(locale -a) || exit 0; printf "%s\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*|*[Cc][Pp]1258*) exit 0;; esac; exit 1'; then echo "::error::the image has a yi_US, CP1255 or CP1258 locale (or locale -a cannot run), so CVE-2026-146838 can be reached"; exit 1; fi
           test "$(docker run --rm "${IMAGE}:scan" id -u)" = "10001"
           test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' "${IMAGE}:scan")" = "MIT AND Apache-2.0" || { echo "::error::the image does not state its open-source licences (org.opencontainers.image.licenses=MIT AND Apache-2.0)"; exit 1; }
           for f in hcw-networkeyes-addon/LICENSE hcw-networkeyes-addon/NOTICE network-assessment-azure-engine/LICENSE network-assessment-azure-engine/NOTICE; do
@@ -84,6 +86,33 @@ jobs:
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
+      # The register pass: the same image and the same Trivy the gate just installed (skip-setup-trivy, no second
+      # download), now with the findings that have no fix yet and with .trivyignore.yaml (the accepted-risk register)
+      # as the ignore file. It does not fail the run; if it breaks, the report shows a warning (continue-on-error,
+      # because it only informs: the gate above has already decided). scripts/report_unaccepted_findings.py lists each
+      # HIGH or CRITICAL id the register does not accept as a warning and in the step summary. The gate above does not
+      # read the register, so an entry there can never hide a finding that has a fix. cache: "false" stops the action
+      # restoring its saved cache over the database the gate just downloaded (with the update skipped, a restored older
+      # database would be used as it is). The report goes to the runner's temporary folder, outside the build context
+      # of the push below. tests/security/test_trivyignore_register.py pins all of this.
+      - name: "Register pass: unfixed findings not accepted here (HIGH/CRITICAL, does not fail the run)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        continue-on-error: true
+        env: { TRIVY_SKIP_DB_UPDATE: "true", TRIVY_SKIP_JAVA_DB_UPDATE: "true" }
+        with:
+          image-ref: "${{ env.IMAGE }}:scan"
+          exit-code: "0"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: false
+          trivyignores: .trivyignore.yaml
+          format: json
+          output: "${{ runner.temp }}/trivy-register.json"
+          skip-setup-trivy: true
+          cache: "false"
+      - name: Report the findings the register does not accept (warnings and a summary table, does not fail the run)
+        if: always()
+        env: { REPORT: "${{ runner.temp }}/trivy-register.json" }
+        run: python scripts/report_unaccepted_findings.py "$REPORT"
       - name: Publishing is enabled (repository variables DOCKERHUB_ENABLED and DOCKERHUB_CONNECTION)
         id: gate
         env: { ENABLED: "${{ vars.DOCKERHUB_ENABLED }}", CONNECTION: "${{ vars.DOCKERHUB_CONNECTION }}" }

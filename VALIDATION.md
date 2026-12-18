@@ -3,6 +3,52 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-18, second change (review fixes to the accepted-risk register)
+
+Review fixes on top of the register change below. The register pass now has `cache: "false"`,
+`TRIVY_SKIP_JAVA_DB_UPDATE` and `continue-on-error: true`, and the report step `if: always()`; the gate is unchanged.
+The report script survives a summary file it cannot write and escapes backslashes and carriage returns in table cells.
+The locale check's variable match now includes CP1258 in both workflows. The reasons in `.trivyignore.yaml` for acl,
+util-linux and glibc now name where the dropped capabilities and no-new-privileges are enforced (the way the container
+is run, not the image), say that `mount` and `umount` are setuid root, and say where `LANG=C.UTF-8` comes from.
+`.dockerignore` leaves out `.cache`. Nothing was published and no version changed.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync`; `uv run ruff check .`, `uv run ruff format --check .`; `uv run python scripts/rules-doc.py --check`; `uv run python scripts/check_release_version.py` | yes | nothing to install; `All checks passed!`; 80 files already formatted; `docs/rules/catalog.md is in sync (422 lines)`; `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1692 passed; coverage 97.07% |
+| The new tests bite | yes | 15 deliberate breaks, each undone afterwards, each turned a test red: the register pass's `cache: "false"`, `TRIVY_SKIP_JAVA_DB_UPDATE` or `continue-on-error` removed, a `cache-dir` on either scan, the report step's `if:` changed, `continue-on-error` on the gate, a `TRIVY_` variable at workflow or job level, a root `trivy.yaml`, the CP1258 case removed from `ci.yml` or `publish-images.yml`, and the three script fixes undone one at a time |
+| actionlint 1.7.12, zizmor 1.31.1 `--offline` | yes | no findings (zizmor: 3 ignored, 39 suppressed, as before; the `ci.yml:241` ignore still names the Playwright install line) |
+| Trivy 0.69.3 against the published `v0.1.6` image with the rewritten register | yes | 0 HIGH/CRITICAL left with the register, 14 without it |
+| The published `v0.1.6` image's files and config, read from the registry (layer digests checked, listed with `tar -tvzf`, nothing extracted or run) | yes | setuid root (4755): `chfn`, `chsh`, `gpasswd`, `mount`, `newgrp`, `passwd`, `su`, `umount`; setgid `shadow` (2755): `chage`, `expiry`, `unix_chkpwd`; `nsenter` 0755; `/etc/fstab` 37 bytes (the one comment line); `LANG=C.UTF-8` is set by the base image's `ENV`, before any layer of this repository's Dockerfile |
+| The mount(8) man page on man7.org | **no** | the host is not reachable from this session; the fstab reason rests on the file having no entries at all |
+| The workflow on GitHub, an image build, hadolint | **no** | no Docker daemon here; the first manual run of `publish-images.yml` after the merge is the check |
+
+## Run 2026-12-18 (the image scan's accepted-risk register)
+
+This run adds a second image scan to `publish-images.yml`, after the existing gate. The gate is unchanged: HIGH and
+CRITICAL findings that have a fix still fail the run, and it still does not read any ignore file. The new register pass
+includes the findings that have no fix yet, leaves out the ones accepted in `.trivyignore.yaml` (new, 14 entries), and
+reports the rest as warnings and a summary table without failing the run (`scripts/report_unaccepted_findings.py`).
+Nothing was published and no version changed.
+
+Toolchain: Linux cloud session, no Docker daemon. uv 0.13.17 with CPython 3.15.3; Trivy 0.69.3 (the workflow itself
+runs the Trivy the pinned action installs, v0.70.0 by its default); actionlint 1.7.12 and zizmor 1.31.1, the versions
+`ci.yml` pins.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync` | yes | nothing to install; `uv.lock` unchanged |
+| `uv run ruff check .`, `uv run ruff format --check .` | yes | `All checks passed!`; 80 files already formatted |
+| `uv run python scripts/rules-doc.py --check` | yes | `docs/rules/catalog.md is in sync (422 lines)` |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1686 passed; coverage 97.07% (gate 85%) |
+| The new test bites | yes | four deliberate breaks, each undone afterwards: an end date more than 180 days ahead, a different owner, the register given to the gate, and the register pass told to skip unfixed findings; each turned `tests/security/test_trivyignore_register.py` red |
+| Trivy with the register, against the published `hybridcloudworks/img-ne-lab-addon:v0.1.6` | yes | HIGH/CRITICAL with the register: 0 left. With one entry removed: exactly that id left. Without naming any ignore file, run from the repository root (as the gate runs): all 14 still reported, so the gate does not pick up `.trivyignore.yaml` by itself |
+| The reasons in `.trivyignore.yaml`, against the files of the published `v0.1.6` image (downloaded layer by layer from the registry, not run) | yes | `infocmp`, `nsenter` and `mount` present; `sqlite3`, `dpkg-source`, `getfacl`, `setfacl`, `homectl` and `systemd-homed` absent; `/etc/fstab` has no entries; no `Archive/Tar.pm`; the only compiled locale is `C.utf8`; `libsqlite3` is linked only by Python's `_sqlite3` module and `liblastlog2`; `libacl` only by `cp`, `mv`, `install`, `sed`, `tar`, `useradd` and `usermod`. Importing all 54 application and engine modules (engine 0.1.5, as in the image) on CPython 3.15.3 in this repository's environment loaded neither `sqlite3`, `libsqlite3` nor `libacl` |
+| actionlint, zizmor on `.github/workflows/` | yes | no findings (zizmor: 3 ignored, 39 suppressed, as before) |
+| The workflow itself on GitHub (the two scans in a real run), an image build, hadolint | **no** | no Docker daemon here; the first manual run of `publish-images.yml` (a dry run) after the merge is the check |
+
 ## Run 2026-12-17 (pane layout fixes and a picture in the README)
 
 This run changes how the pane is drawn and adds one picture to `README.md`; it changes no behaviour, no text in the

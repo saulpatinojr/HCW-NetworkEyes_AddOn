@@ -176,7 +176,7 @@ NO_DSA_PROBES = {
     "CVE-2026-91094": '-c "command -v dpkg-source"',
     "CVE-2026-146838": (
         """-c 'l=$(locale -a) || exit 0; printf "%s\\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; """
-        """case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*) exit 0;; esac; exit 1'"""
+        """case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*|*[Cc][Pp]1258*) exit 0;; esac; exit 1'"""
     ),
 }
 
