@@ -6,6 +6,25 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Added
 
+- **A weekly reminder before an accepted risk runs out.** Each entry in the image scan's accepted-risk register
+  (`.trivyignore.yaml`) has an end date (`expired_at`). On that date the scanner stops hiding the finding and the
+  register test starts failing on every pull request. The new workflow `.github/workflows/register-expiry.yml` runs
+  every Monday at 03:41 UTC (and by hand from the Actions tab). When an entry's date is within 14 days, or already
+  past, it opens one issue labelled `image-scan-register` that names each entry and its date and says what to do:
+  re-run the scan, delete the entry if a fix exists now, or re-check the reason and move the date forward by at most
+  180 days in a reviewed pull request. It never opens a second issue while one is open, and it fails the run if it
+  cannot read the register, so a broken register is noticed too. It uses the built-in `GITHUB_TOKEN` only (read the
+  code, write issues), so no new credential. The same workflow runs in each HCW repository that keeps such a register.
+  It runs on `ubuntu-26.04`, like the other workflows here. An entry passes only with a `YYYY-MM-DD` date and a
+  `CVE-` or `GHSA-` id, so nothing else from the file reaches the issue, and the issue says to close it in the pull
+  request that removes the entries or moves their dates. GitHub turns off a public repository's scheduled workflows
+  after 60 days with no activity, so the register test failing on pull requests stays the second safety net.
+  `tests/security/test_register_expiry_workflow.py` checks the workflow's triggers, permissions, runner and pins, and
+  runs its script with the real `yq` (mikefarah's, as on GitHub's runners) and stand-in `date` and `gh` programs:
+  nothing due, one due, one already past, an issue already open, a missing, empty or unreadable register, and an id
+  that is not a CVE or GHSA id. It also proves that the expression `.expired_at + " " + .id` fails with the real yq,
+  because yq reads the unquoted date as a timestamp, which is why the step reads `"\(.expired_at) \(.id)"`.
+
 - **The image scan now also lists the findings nobody has decided about yet, and a register records the ones that
   were.** Until now the scan in `publish-images.yml` looked only at HIGH and CRITICAL findings that already have a fix
   (that is the gate, and it still fails the run and publishes nothing when it finds one, exactly as before). Findings in
@@ -71,6 +90,17 @@ All notable changes to this repository are recorded here. The format follows Kee
   version tag. This entry does not change the version.
 
 ### Security
+
+- **The image scan and the Terraform scan now use Trivy 0.76.1, pinned.** The scanner step
+  (`aquasecurity/trivy-action`, pinned at v0.36.0) installs Trivy 0.70.0 unless it is told a version. Trivy 0.72.0
+  fixed a path-traversal flaw in how it installs plugins (GHSA-69fq-xp46-6x23), and the Cloud Crawler appliance
+  already requires 0.72.0 or later and scans with 0.76.1 (`saulpatinojr/HCW-CloudCrawler_App`,
+  `scripts/scan-image.sh`). The gate in `publish-images.yml` and the scan in `iac-validate.yml` now pass
+  `version: "v0.76.1"`. The action hands it to `aquasecurity/setup-trivy`, which downloads that release and checks it
+  against the release's own checksums file. The register pass skips setup and reuses the gate's copy, so one version
+  scans both times. Dependabot does not move this value, so it is changed by hand;
+  `tests/security/test_trivyignore_register.py` fails if a step that installs Trivy does not pin a version, pins one
+  below 0.72.0, or if a step that skips setup names a version it would not install.
 
 - **The image is now checked for the three things that would make three known base-image flaws reachable.** The image
   is built on Debian 13 (`python:3.15.3-slim-trixie`), whose packages carry three HIGH findings that Debian has said it

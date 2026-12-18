@@ -83,9 +83,15 @@ jobs:
           done
           docker logs "$cid" | head -20; docker rm -f "$cid" >/dev/null
           test "${ok:-0}" = 1
+      # The Trivy version is pinned here, not left to the action: trivy-action v0.36.0 installs Trivy v0.70.0 unless told
+      # otherwise, and 0.72.0 or later is required for the plugin path-traversal fix (GHSA-69fq-xp46-6x23). v0.76.1 is
+      # the version the Cloud Crawler appliance scans with (saulpatinojr/HCW-CloudCrawler_App, scripts/scan-image.sh).
+      # The action passes `version` to aquasecurity/setup-trivy, which downloads that release and checks it against the
+      # release's own checksums file. The register pass below skips setup and reuses this binary. Dependabot does not
+      # move this value; tests/security/test_trivyignore_register.py fails if it is removed or set below 0.72.0.
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
+        with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true, version: "v0.76.1" }
       # The register pass: the same image and the same Trivy the gate just installed (skip-setup-trivy, no second
       # download), now with the findings that have no fix yet and with .trivyignore.yaml (the accepted-risk register)
       # as the ignore file. It does not fail the run; if it breaks, the report shows a warning (continue-on-error,

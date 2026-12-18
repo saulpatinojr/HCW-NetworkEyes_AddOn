@@ -23,5 +23,7 @@ jobs:
       - run: terraform -chdir=${{ matrix.dir }} fmt -recursive -check -diff
       - run: terraform -chdir=${{ matrix.dir }} init -backend=false -input=false
       - run: terraform -chdir=${{ matrix.dir }} validate -no-color
+      # Trivy itself is pinned (the action alone would install v0.70.0); 0.72.0 or later is required for the plugin
+      # path-traversal fix (GHSA-69fq-xp46-6x23). Same version and reason as the image scan in publish-images.yml.
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with: { scan-type: config, scan-ref: "${{ matrix.dir }}", exit-code: "1", severity: "HIGH,CRITICAL" }
+        with: { scan-type: config, scan-ref: "${{ matrix.dir }}", exit-code: "1", severity: "HIGH,CRITICAL", version: "v0.76.1" }
