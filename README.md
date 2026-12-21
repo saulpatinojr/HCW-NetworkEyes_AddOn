@@ -14,7 +14,8 @@
 [![image](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--ne--lab--addon-2496ED?logo=docker&logoColor=white)](https://docs.hybridcloudworks.com/addons/networkeyes/lab-host-deployment/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-The full NetworkEyes App discovers a live Azure or AWS network under a deployment's own identity. That is the right
+I review a lot of Azure network designs, and the same questions come up every time: what talks to what, and what is
+open that should not be. The full NetworkEyes App discovers a live Azure or AWS network under a deployment's own identity. That is the right
 tool for an engagement, and the wrong thing to ask a stranger to install just to see what it finds. So this lab
 edition takes the other road: you export your network resources from Azure Resource Graph, upload the file, and the
 same engine evaluates it in memory. **It never connects to a cloud, never asks for credentials and keeps nothing.**
@@ -57,8 +58,8 @@ and what an export cannot show).
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | **5 MB** | **5,000** | **200** assessments | **120 minutes** | **10** per 10 minutes | **2** |
 
-The first four are the API's published limits (`API_LIMITS` in `src/network_assessment/config.py`); the rate limit
-and the concurrency cap are settings in the same file (`NA_RATE_LIMIT_POSTS`, `NA_RATE_LIMIT_WINDOW_MINUTES`,
+The first four are the API's published limits (`API_LIMITS` in `src/network_assessment/security/limits.py`); the rate limit
+and the concurrency cap are settings in `src/network_assessment/config.py` (`NA_RATE_LIMIT_POSTS`, `NA_RATE_LIMIT_WINDOW_MINUTES`,
 `NA_MAX_CONCURRENT`). Past the concurrency cap the API answers `503 overloaded` with `Retry-After: 2`.
 
 ## How an upload flows

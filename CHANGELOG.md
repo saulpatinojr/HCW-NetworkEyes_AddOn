@@ -28,7 +28,7 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 - **The README is rewritten as a visual front page, with a banner.** It now opens with why a lab edition exists, then
   shows the limits as a number board (5 MB, 5,000 rows, 200 assessments, 120 minutes, 10 uploads per 10 minutes, 2 at
-  once, each checked in `src/network_assessment/config.py`), the upload flow and the engine chain as Mermaid diagrams,
+  once, each checked in `src/network_assessment/security/limits.py` and `config.py`), the upload flow and the engine chain as Mermaid diagrams,
   what hedge-free findings mean, and the edition boundary as a table. A new hand-written SVG banner,
   `.github/assets/banner.svg`, shares the NetworkEyes cyan with the App's and adds a "Lab edition" pill. The long
   release history moved into a collapsible block, and the README no longer names the verification provider in prose.
