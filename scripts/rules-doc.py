@@ -140,7 +140,7 @@ if __name__ == "__main__":
     if out:
         if not Path(out).parent.is_dir():
             print(
-                f"rules-doc: the folder for {out} does not exist; check out the website repository beside this one first",
+                f"rules-doc: the folder for {out} does not exist; check out the website repository beside this one",
                 file=sys.stderr,
             )
             sys.exit(2)
