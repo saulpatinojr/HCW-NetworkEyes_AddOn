@@ -26,8 +26,8 @@ from network_assessment.ingestion import parse_csv, parse_json
 from ..conftest import EXPECTED_MODEL_VERSION, MODEL_VERSIONS, ROOT, SAMPLE_CSV, SAMPLE_JSON, SAMPLE_PORTAL_CSV
 
 # The digest of every rule's id|version|severity|applies_to, in id order; it moves only with RULES_VERSION.
-REGISTRY_DIGEST = "715d1fddb5359262da368da57518a4c51ddb6057aeb86029ebadb1b1aaaffed1"
-EXPECTED_RULES_VERSION = "2026.11.1"
+REGISTRY_DIGEST = "a9eea4ed82bccbbc695208bc049d01f498721b21a7fa8f7fa65533ff88739ca7"
+EXPECTED_RULES_VERSION = "2026.12.1"
 LIVE_ONLY = {
     "AZ-NET-008",
     "AZ-NET-009",

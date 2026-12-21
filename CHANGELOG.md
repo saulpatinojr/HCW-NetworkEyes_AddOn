@@ -4,6 +4,12 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The engine is `network-assessment-azure-engine 0.1.6`.** Its rule texts no longer use long dashes, so every rule
+  moved up one version and `RULES_VERSION` is `2026.12.1`; no rule id, severity or result changed. The test pins move
+  with it, and `UPSTREAM.md` has the entry.
+
 ### Added
 
 - **The documentation is on the HCW documentation site now, and a check keeps the `docs/` folder from coming back.**

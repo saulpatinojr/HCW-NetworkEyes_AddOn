@@ -12,25 +12,32 @@ have to rediscover it.
 
 ## Current upstream state
 
-Checked on 2026-11-09 against the App's releases and tags, while adopting `engine-v0.1.5`
-([pull request 97](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/97)).
+Checked on 2026-12-21 against the App's releases and tags, while adopting `engine-v0.1.6`
+([pull request 176](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/176)).
 
 | Question | Answer |
 |---|---|
-| App commit of the latest engine release | `4512991`, the commit the tag `engine-v0.1.5` points at (the merge of [HCW-NetworkEyes_App#376](https://github.com/saulpatinojr/HCW-NetworkEyes_App/pull/376)). Update this row when you adopt something. |
-| Latest engine release | **`engine-v0.1.5`**, published 2026-11-09 by `320-release-engine.yml` ([run 42558376865](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/runs/42558376865), success; PyPI publishing skipped, as before). [Release page](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/engine-v0.1.5). |
-| Its files | `network_assessment_azure_engine-0.1.5-py3-none-any.whl`, sha256 `689d15be41006ea48710f96cc7ca93e039dffde9c5a54d5f03b4db5f2824fdbc` (the digest on the release page, the one `uv.lock` records, and the sha256 of the downloaded file), and `network_assessment_azure_engine-0.1.5.tar.gz`, sha256 `3aba83d7c3856590968ab8ac3a6538aaf0a993fc818f0892ed1a0c455d52034d`. |
+| App commit of the latest engine release | `3460c15`, the commit the annotated tag `engine-v0.1.6` points at (the merge of [HCW-NetworkEyes_App#484](https://github.com/saulpatinojr/HCW-NetworkEyes_App/pull/484)). Update this row when you adopt something. |
+| Latest engine release | **`engine-v0.1.6`**, published 2026-12-21 by `320-release-engine.yml` ([run 50751066910](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/runs/50751066910), success; PyPI publishing skipped, as before). [Release page](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/engine-v0.1.6). |
+| Its files | `network_assessment_azure_engine-0.1.6-py3-none-any.whl`, sha256 `b232ffec4a12d0c6d432d7c69c073391f232087d181c23cf6137e3164b0aec6f` (the digest on the release page and the one `uv.lock` records), `network_assessment_azure_engine-0.1.6.tar.gz`, sha256 `71225903a1acabb2070eda0cb8998ce9bd77f5f4e05495e41227e81e2da1fe86`, and the first provenance file, `network_assessment_azure_engine-0.1.6.intoto.jsonl`, sha256 `3a06f9ea6161d9ad05352127b0541613274d79cee4198bab0226a05b0b214bd9` (entry of 2026-11-24). |
 | Engine package name | Distribution `network-assessment-azure-engine`, import name `network_assessment_azure_engine`, since the App renamed the package on 2026-10-27 (`engine-v0.1.0` was published as `cna-azure-network-engine`). `core-update.yml` knows both names. |
-| Other App tags | `v0.1.0` and `v0.8.0` (application releases from the App's earlier history, not the engine). The engine tags are `engine-v0.1.0` to `engine-v0.1.5`. |
-| What this repository runs | **The wheel**, `network-assessment-azure-engine 0.1.5`, pinned by URL in `pyproject.toml` (`# ENGINE_REF 0.1.5`) and by sha256 in `uv.lock`; `src/network_assessment/engine.py` runs it. The wheel was first adopted at `0.1.1` ([pull request 78](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/78)). **It is the only engine**: the interim port under `src/network_assessment/{model,rules,classify}`, the lab's own normalizer and `PROVENANCE.md` were deleted on 2026-11-08 (ADR-0006), and `engine.py` refuses to start without the wheel. |
-| `core-update.yml` | Opens one bump pull request per new `engine-v*` release, with the HCW Main Admin App. The `engine-v0.1.5` bump is [pull request 97](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/97). |
-| Version markers | `RULES_VERSION` `2026.11.1` (was `2026.11.0` until 0.1.5), `TOPOLOGY_MODEL_VERSION` `1.5.0` (`MODEL_VERSIONS` in `tests/conftest.py`; the registry digest is pinned in `tests/unit/test_engine.py`). The port's `2026.10.0` and `lab-1.0.0` left with the port. |
-| Is `engine-v0.1.5` compatible? | **Yes, with the rule pins moved.** `RULES_VERSION` is `2026.11.1` and the registry digest `715d1fdd…ffed1` (both pinned in `tests/unit/test_engine.py`; the digest matches the value computed upstream). The other pins of `2026.11.1` are in `test_api.py`, `test_report.py`, `test_sample_expectations.py` and the browser test `tests/e2e/lab.spec.ts`. `TOPOLOGY_MODEL_VERSION` stays `1.5.0`; no sample finding is withheld. |
+| Other App tags | `v0.1.0`, `v0.8.0` and `v0.9.0` (application releases, not the engine). The engine tags are `engine-v0.1.0` to `engine-v0.1.6`. |
+| What this repository runs | **The wheel**, `network-assessment-azure-engine 0.1.6`, pinned by URL in `pyproject.toml` (`# ENGINE_REF 0.1.6`) and by sha256 in `uv.lock`; `src/network_assessment/engine.py` runs it. The wheel was first adopted at `0.1.1` ([pull request 78](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/78)). **It is the only engine**: the interim port under `src/network_assessment/{model,rules,classify}`, the lab's own normalizer and `PROVENANCE.md` were deleted on 2026-11-08 (ADR-0006), and `engine.py` refuses to start without the wheel. |
+| `core-update.yml` | Opens one bump pull request per new `engine-v*` release, with the HCW Main Admin App. The `engine-v0.1.6` bump is [pull request 176](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/176) (`engine-v0.1.5` was pull request 97). |
+| Version markers | `RULES_VERSION` `2026.12.1` (was `2026.11.1` until 0.1.6), `TOPOLOGY_MODEL_VERSION` `1.5.0` (`MODEL_VERSIONS` in `tests/conftest.py`; the registry digest is pinned in `tests/unit/test_engine.py`). The port's `2026.10.0` and `lab-1.0.0` left with the port. |
+| Is `engine-v0.1.6` compatible? | **Yes, with the rule pins moved.** `RULES_VERSION` is `2026.12.1` and the registry digest `a9eea4ed…39ca7` (both pinned in `tests/unit/test_engine.py`). The other pins of `2026.12.1` are in `test_api.py`, `test_report.py`, `test_sample_expectations.py` and the browser test `tests/e2e/lab.spec.ts`. `TOPOLOGY_MODEL_VERSION` stays `1.5.0`, so `MODEL_VERSIONS` gains `0.1.6` with the same marker. |
 
-In short: this repository runs the App's engine wheel, now at `0.1.5`, and nothing else: the interim port is gone.
+In short: this repository runs the App's engine wheel, now at `0.1.6`, and nothing else: the interim port is gone.
 Every engine change from here on is made in the App, released, and arrives through a `core-update.yml` bump.
 
 ## Entries, newest first
+
+### 2026-12-21: `engine-v0.1.6` adopted: rule texts without long dashes, every rule one version up
+
+- **Adopted by** [pull request 176](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/pull/176) (opened by `core-update.yml`, finished by hand). Upstream change: [HCW-NetworkEyes_App#484](https://github.com/saulpatinojr/HCW-NetworkEyes_App/pull/484), the owner's request to change the long dashes.
+- **What reached this edition:** 95 long dashes in rule titles, descriptions, remediations and finding facts became a colon, a comma or brackets. Each of the 45 rules was bumped one version, so `RULES_VERSION` is `2026.12.1` and the registry digest changed. No rule id, severity, evaluation or count changed (still 45 rules, 11 live-only). This is also the first release that carries the provenance file of the entry of 2026-11-24.
+- **What changed here to adopt it:** `EXPECTED_RULES_VERSION` and `REGISTRY_DIGEST` in `tests/unit/test_engine.py`; `0.1.6` added to `MODEL_VERSIONS` in `tests/conftest.py` (marker `1.5.0`, unchanged); the `2026.12.1` pins in `test_api.py`, `test_report.py`, `test_sample_expectations.py` and `tests/e2e/lab.spec.ts`. The rule catalog page on the documentation site was regenerated with `scripts/rules-doc.py --out`, in a website pull request.
+- **Checked:** ruff, `rules-doc.py --check` (422 lines, deterministic), `pytest -q --cov=src` (1,717 passed, 19 skipped).
 
 ### 2026-12-21: this file moves to the root, and the documentation moves to the HCW documentation site (owner decision)
 

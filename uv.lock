@@ -4,7 +4,7 @@ requires-python = ">=3.15.2, <3.16"
 
 [[manifest.dependency-metadata]]
 name = "network-assessment-azure-engine"
-version = "0.1.5"
+version = "0.1.6"
 requires-dist = ["pydantic>=2.13,<3", "azure-identity>=1.26.0 ; extra == 'azure'", "azure-mgmt-resourcegraph>=8.0.0,<9 ; extra == 'azure'", "azure-mgmt-network>=33.1.0 ; extra == 'azure'", "azure-mgmt-monitor>=7.0.0,<8 ; extra == 'azure'", "azure-monitor-query>=2.0.0,<3 ; extra == 'azure'", "azure-mgmt-costmanagement>=5.0.0,<6 ; extra == 'azure'", "azure-mgmt-loganalytics>=14.0.0,<15 ; extra == 'azure'"]
 provides-extras = ["azure"]
 
@@ -275,7 +275,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = "==0.168.1" },
-    { name = "network-assessment-azure-engine", url = "https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.5/network_assessment_azure_engine-0.1.5-py3-none-any.whl" },
+    { name = "network-assessment-azure-engine", url = "https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.6/network_assessment_azure_engine-0.1.6-py3-none-any.whl" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "uvicorn", specifier = "==0.57.0" },
 ]
@@ -401,13 +401,13 @@ wheels = [
 
 [[package]]
 name = "network-assessment-azure-engine"
-version = "0.1.5"
-source = { url = "https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.5/network_assessment_azure_engine-0.1.5-py3-none-any.whl" }
+version = "0.1.6"
+source = { url = "https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.6/network_assessment_azure_engine-0.1.6-py3-none-any.whl" }
 dependencies = [
     { name = "pydantic" },
 ]
 wheels = [
-    { url = "https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.5/network_assessment_azure_engine-0.1.5-py3-none-any.whl", hash = "sha256:689d15be41006ea48710f96cc7ca93e039dffde9c5a54d5f03b4db5f2824fdbc" },
+    { url = "https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.6/network_assessment_azure_engine-0.1.6-py3-none-any.whl", hash = "sha256:b232ffec4a12d0c6d432d7c69c073391f232087d181c23cf6137e3164b0aec6f" },
 ]
 
 [package.metadata]
