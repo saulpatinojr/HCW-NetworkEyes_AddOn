@@ -276,8 +276,7 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 # "file > job > step name > runtime". Keyed by step, not job, so a new step in the same job is still checked. A new
 # entry needs a reason a reviewer can check, and a comment above the step in the workflow saying the same.
 RUNNER_DEFAULT_ALLOWED: dict[str, str] = {
-    "core-update.yml > pull-request > Verify the artifact matches what this job regenerated, and accept the catalog "
-    "only as plain text > python": (
+    "core-update.yml > pull-request > Verify the artifact matches what this job regenerated > python": (
         "its inline uv.lock check is standard library only (tomllib, in every Python since 3.11), and the job holds "
         "the App key, so it installs nothing, not even an interpreter (the comment above the call says so)"
     ),

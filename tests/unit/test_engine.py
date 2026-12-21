@@ -4,7 +4,7 @@ since the interim port was deleted, ADR-0006).
 These tests run against the wheel `uv.lock` installs, so on a core-update bump pull request they are the
 compatibility check for an engine release: rule ids, versions, severities and `applies_to` (ADR-0004), the
 live-only rules staying registered so `unknowns[]` is stable, complete and hedge-free rule texts for the catalog and
-GET /api/rules, `export:` evidence references (docs/api/openapi.yaml) and the topology model marker. They also prove
+GET /api/rules, `export:` evidence references (api/openapi.yaml) and the topology model marker. They also prove
 the lab refuses to start without the wheel instead of falling back to anything.
 """
 

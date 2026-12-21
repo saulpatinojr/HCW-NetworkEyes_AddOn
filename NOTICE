@@ -4,7 +4,8 @@ Copyright (c) 2026 Hybrid Cloud Works. Licensed under MIT (see LICENSE).
 Ported code removed. From 2026-10 to 2026-11-08 this repository carried a port, with provenance, of the network
 engine of saulpatinojr/Work-Cloud_Network_Core at commit 5d3b914 (the former HCW-NetworkEyes_App), whose MIT
 relicensing was marked [REVIEW REQUIRED] here. That port, its provenance table and its `# Ported from …` headers were
-deleted on 2026-11-08 (docs/adr/ADR-0006-the-engine-wheel-is-the-only-engine.md); they remain in git history. The
+deleted on 2026-11-08 (ADR-0006, on the documentation site:
+https://docs.hybridcloudworks.com/addons/networkeyes/decisions/0006-the-engine-wheel-is-the-only-engine/); they remain in git history. The
 engine now comes from the network-assessment-azure-engine wheel released by saulpatinojr/HCW-NetworkEyes_App and
 installed as a dependency under that package's own licence (its metadata declares Apache-2.0); no engine source is
 distributed in this repository.
@@ -20,8 +21,8 @@ own licences; their texts are in their own .dist-info folders and under /usr/sha
              NOTICE are in the image under /usr/share/licenses/hcw-networkeyes-addon/.
   Source:    https://github.com/saulpatinojr/HCW-NetworkEyes_App (packages/network-assessment-azure-engine).
 
-[VERIFY] [REVIEW REQUIRED] Compliance references. The framework mappings shipped with the engine wheel and shown in
-docs/rules/catalog.md (Azure Well-Architected Framework, Azure Security Benchmark, CIS Microsoft Azure Foundations
+[VERIFY] [REVIEW REQUIRED] Compliance references. The framework mappings shipped with the engine wheel and shown in the
+rule catalog on the documentation site (https://docs.hybridcloudworks.com/addons/networkeyes/rule-catalog/) (Azure Well-Architected Framework, Azure Security Benchmark, CIS Microsoft Azure Foundations
 Benchmark, NIST CSF, PCI-DSS 4.0, ISO 27001:2022, HIPAA §164.312, FedRAMP Moderate, CISA ZTMM v2, FinOps Framework) are compliance claims
 carried over from the Core and await legal/compliance review before public exposure. Every reference link to
 learn.microsoft.com is marked [VERIFY] until the owner confirms it. Microsoft, Azure and Entra are trademarks of

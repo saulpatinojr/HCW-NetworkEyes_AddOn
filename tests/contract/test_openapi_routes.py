@@ -1,4 +1,4 @@
-"""docs/api/openapi.yaml and the implementation agree two-way: every documented path+method exists and vice versa."""
+"""api/openapi.yaml and the implementation agree two-way: every documented path+method exists and vice versa."""
 
 import re
 from pathlib import Path
@@ -7,7 +7,7 @@ from network_assessment.app import api_routes, create_app
 
 from ..conftest import ROOT, make_settings
 
-SPEC = Path(ROOT / "docs" / "api" / "openapi.yaml").read_text(encoding="utf-8")
+SPEC = Path(ROOT / "api" / "openapi.yaml").read_text(encoding="utf-8")
 
 
 def _spec_routes() -> dict[str, set[str]]:

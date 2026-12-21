@@ -9,7 +9,8 @@ updates:
   # Cloud Crawler add-on's Dependabot runs failed the same way, as "private source"). The fix is in pyproject.toml: the
   # engine's metadata is given to uv in [[tool.uv.dependency-metadata]], so uv does not ask the address. Do not add a
   # `registries` entry (the repository is public) or an `ignore` entry for the engine (it does not stop the failure).
-  # Runbook: "Keeping uv away from the engine's address" in docs/operations/runbook.md.
+  # Runbook: "Keeping uv away from the engine's address" on the documentation site:
+  # https://docs.hybridcloudworks.com/addons/networkeyes/runbook/
   - package-ecosystem: uv
     directory: /
     schedule: { interval: weekly }

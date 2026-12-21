@@ -1,4 +1,5 @@
-# Checks that the pasted catalogue row in docs/website-integration/integration-guide.md still matches the website
+# Checks that the pasted catalogue row in INTEGRATION.md (docs/website-integration/integration-guide.md until
+# 2026-12-21) still matches the website
 # (saulpatinojr/HCW-HybridCloudWorks#1356; runbook: docs/runbooks/addon-guide-drift.md in that repository).
 # The reusable workflow is pinned to a full commit sha (the line's comment says which branch it came from);
 # Dependabot (github-actions ecosystem) proposes updates. It needs no secret.
@@ -9,7 +10,7 @@ on:
     - cron: '35 6 * * 1'
   pull_request:
     paths:
-      - docs/website-integration/**
+      - INTEGRATION.md
       - .github/workflows/guide-drift.yml
   workflow_dispatch:
 
@@ -22,3 +23,6 @@ jobs:
       contents: read
     with:
       addon-id: network-assessment
+      # The guide moved to the root when the documentation moved to the documentation site (CLAUDE.md
+      # "Documentation model"); the reusable workflow's default is the old docs/ path.
+      guide-path: INTEGRATION.md

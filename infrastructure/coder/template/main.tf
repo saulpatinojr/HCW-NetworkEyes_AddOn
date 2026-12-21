@@ -151,7 +151,7 @@ resource "coder_agent" "main" {
 }
 
 module "code-server" {
-  # checkov:skip=CKV_TF_1: Coder registry module pinned to exact release 1.6.0. docs/security/scanner-triage.md#checkov
+  # checkov:skip=CKV_TF_1: Coder registry module pinned to exact release 1.6.0. Website repository docs/security/scanner-triage.md#checkov
   count           = data.coder_workspace.me.start_count
   source          = "registry.coder.com/coder/code-server/coder"
   version         = "1.6.0"

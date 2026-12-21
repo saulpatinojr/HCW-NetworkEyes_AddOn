@@ -6,6 +6,37 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Added
 
+- **The documentation is on the HCW documentation site now, and a check keeps the `docs/` folder from coming back.**
+  The owner decided that the repositories keep no wiki and no documentation folder ("the wiki does not exist anymore
+  and /docs should not [be] documentation"; for the Apps on 2026-12-20, for the AddOns on 2026-12-21). The user guide,
+  the output bundle, the website routes, the lab-host and guided-workspace deployment pages, the
+  appliance pointer, the runbook, the threat model, the rule catalog and the decision records moved to
+  https://docs.hybridcloudworks.com/addons/networkeyes/ (written in the website repository's
+  `docs/addons/networkeyes/` folder), and `docs/` is gone. Decision record 0002 is not copied there: it is the Cloud
+  Assessor AddOn's, and the site links to it. New decision records are written on the site; the next number is 0007.
+  What code, tests and agents read stayed, moved out of `docs/`: the working log of upstream changes is `UPSTREAM.md`
+  at the root (it was `docs/whats-new-upstream.md`), the website integration guide is `INTEGRATION.md` at the root (it
+  was `docs/website-integration/integration-guide.md`; `guide-drift.yml` now passes `guide-path: INTEGRATION.md` to
+  the website's reusable check, which reads its catalogue row), the API description is `api/openapi.yaml` (read by the contract
+  test), and the README's screenshot is in `.github/assets/`. The new `scripts/check-docs-governance.py`, run by
+  `tests/unit/test_docs_governance.py` in the `test` job, refuses any file under `docs/`, a `wiki/` folder, Markdown
+  outside a short allowed list, and a relative link in that Markdown that points at nothing. `CLAUDE.md` has a
+  "Documentation model" section, and every link and mention of a moved file (README, `AGENTS.md`, `CONTRIBUTING.md`,
+  `SECURITY.md`, `NOTICE`, the pull request template, workflow and Dockerfile comments, tests) points at its new place.
+
+### Changed
+
+- **The rule catalog is generated for the documentation site instead of kept here.** `scripts/rules-doc.py` prints the
+  catalog, or writes it with `--out FILE` (`make rules-doc` writes the site page in a website checkout beside this
+  one); `--write` is refused. `--check` no longer compares a committed copy: it generates the page twice in a temporary
+  folder and fails unless every rule text is hedge-free and both runs match (`tests/unit/test_rules_doc.py`). The pull
+  request template has a line with the command that refreshes the site page.
+- **`core-update.yml` takes no file from its bump job any more.** The bump job used to regenerate the catalog, and the
+  pull-request job took that one file from its artifact (as bounded plain Markdown). With the catalog gone from the
+  repository, the artifact is `pyproject.toml`, `uv.lock` and `outcome`, the two files are still compared byte for byte
+  with the ones the pull-request job regenerates, and nothing is copied from it. The bump pull request now asks for the
+  `UPSTREAM.md` entry before the merge and the site's catalog page after it.
+
 - **A weekly reminder before an accepted risk runs out.** Each entry in the image scan's accepted-risk register
   (`.trivyignore.yaml`) has an end date (`expired_at`). On that date the scanner stops hiding the finding and the
   register test starts failing on every pull request. The new workflow `.github/workflows/register-expiry.yml` runs

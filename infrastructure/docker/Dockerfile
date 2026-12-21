@@ -13,7 +13,7 @@
 # under an identity endpoint, and publish-images.yml asserts `python -c "import azure"` fails inside this image.
 # ARG EDITION must be "lab"; the appliance edition is defined upstream (saulpatinojr/HCW-NetworkEyes_App), never here.
 # The container runs on the default bridge network with no host mounts, so the lab host's Arc identity endpoint
-# is unreachable from inside it (docs/security/threat-model.md).
+# is unreachable from inside it (the threat model on the documentation site, https://docs.hybridcloudworks.com/addons/networkeyes/threat-model/).
 #
 # Build:  docker build -f infrastructure/docker/Dockerfile --build-arg EDITION=lab -t img-ne-lab-addon:dev .
 # Run:    docker compose up   (docker-compose.yml: hardened, loopback-only, NA_ALLOW_NO_TURNSTILE=1 for local use)
