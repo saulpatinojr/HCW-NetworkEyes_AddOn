@@ -24,5 +24,5 @@ jobs:
     with:
       addon-id: network-assessment
       # The guide moved to the root when the documentation moved to the documentation site (CLAUDE.md
-      # "Documentation model"); the reusable workflow's default is the old docs/ path.
+      # "Documentation model"). The reusable workflow now defaults to INTEGRATION.md too; the value stays explicit.
       guide-path: INTEGRATION.md
