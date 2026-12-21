@@ -1,71 +1,123 @@
-# Hybrid Cloud Works Network Assessment
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="NetworkEyes lab edition banner: the name with a cyan 'Lab edition' pill, the tagline 'Assess an Azure network export in your browser' and the line 'No cloud connectivity by design. Uploads expire after two hours.', beside a hub-and-spoke network drawn in cyan." width="100%">
+</p>
 
-**The lab edition of the Network Assessment: evaluate an Azure Resource Graph export of your network resources against typed network, resilience and cost rules, in memory, with no cloud connectivity by design.**
+# Hybrid Cloud Works Network Assessment (lab edition)
 
 [![ci](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/ci.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/ci.yml)
 [![security](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/security.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/security.yml)
 [![publish-images](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml)
 [![core-update](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/core-update.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/core-update.yml)
+[![version](https://img.shields.io/badge/version-0.1.6-06B6D4)](CHANGELOG.md)
+[![engine](https://img.shields.io/badge/engine%20wheel-0.1.5-06B6D4)](pyproject.toml)
 [![python](https://img.shields.io/badge/python-3.15.2%2B-3776AB?logo=python&logoColor=white)](.python-version)
 [![image](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--ne--lab--addon-2496ED?logo=docker&logoColor=white)](https://docs.hybridcloudworks.com/addons/networkeyes/lab-host-deployment/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Upload the JSON that `az graph query` prints for `microsoft.network/*`, or the CSV that Resource Graph Explorer
-downloads, and get the topology pattern (hub-spoke, vWAN, mesh, isolated), a findings table with the observed fact and
-the field it came from for every finding, the rules the export cannot answer, and a report bundle. The lab **never
-connects to a cloud, never asks for credentials and keeps nothing**: an upload is processed in memory, returned only to
-the browser session that holds its owner token, and expires after two hours or when deleted. Every finding states what
-the export carried, never what is assumed (the observed-state enforcer gates every fact), and the rules that need
-metrics, diagnostic settings, BGP state or cost are reported as `unknowns`, in data, not only in prose. It is not for
-production.
+I review a lot of Azure network designs, and the same questions come up every time: what talks to what, and what is
+open that should not be. The full NetworkEyes App discovers a live Azure or AWS network under a deployment's own identity. That is the right
+tool for an engagement, and the wrong thing to ask a stranger to install just to see what it finds. So this lab
+edition takes the other road: you export your network resources from Azure Resource Graph, upload the file, and the
+same engine evaluates it in memory. **It never connects to a cloud, never asks for credentials and keeps nothing.**
 
-**Where to try it.** The pane is on the website at [hybridcloudworks.com/tools/network-assessment](https://hybridcloudworks.com/tools/network-assessment).
-You can also run it on your own machine with the Quick start below and open
-`http://127.0.0.1:8080`. There is no account and nothing to install in Azure: you export, you upload, you read.
+Upload the JSON that `az graph query` prints for `microsoft.network/*`, or the CSV that Resource Graph Explorer
+downloads, and you get back:
+
+- the **topology pattern** the classifier sees (hub-spoke, vWAN, mesh or isolated);
+- a **findings table**, where every finding carries the observed fact and the field it came from;
+- the **rules the export cannot answer** (metrics, diagnostic settings, BGP state, cost), listed as `unknowns` in the
+  data, not only in prose;
+- a **report bundle** to download, which always includes `NOT-FOR-PRODUCTION.md`.
+
+An upload is returned only to the browser session that holds its owner token, and it expires after two hours or when
+you delete it.
+
+> [!TIP]
+> **Try it now** on the website at
+> [hybridcloudworks.com/tools/network-assessment](https://hybridcloudworks.com/tools/network-assessment), or run it on
+> your own machine with the [Quick start](#quick-start) below. There is no account and nothing to install in Azure:
+> you export, you upload, you read.
 
 ![The Network Assessment pane after a run on the built-in sample: seven summary tiles (45 findings, of which 3 critical, 11 high, 19 medium, 10 low and 2 informational, and 11 rules the export cannot answer), a note that the topology is hub-spoke with two hubs and two spokes, and the start of the findings table with its rule, severity, resource, type, category and observed fact columns.](.github/assets/network-assessment-sample-result.png)
 
 *What a run looks like.* The picture shows the built-in fictional sample ("Use the sample export" in the pane), not a
 real estate: its subscriptions are `00000000-0000-0000-0000-000000000001` and `…0002`, and every resource is named
-`hcw-sample-*`. What you get back is described on the documentation site in [Output bundle](https://docs.hybridcloudworks.com/addons/networkeyes/output-bundle/) (the files
-in the report bundle) and [User guide](https://docs.hybridcloudworks.com/addons/networkeyes/user-guide/) (the export commands, what the pane
-does, and what an export cannot show).
+`hcw-sample-*`. What you get back is described on the documentation site in
+[Output bundle](https://docs.hybridcloudworks.com/addons/networkeyes/output-bundle/) and
+[User guide](https://docs.hybridcloudworks.com/addons/networkeyes/user-guide/) (the export commands, what the pane does,
+and what an export cannot show).
 
-> **Status:** lab edition, not production. Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). The engine is
-> the App's released wheel; every rule's reference link and every compliance-framework reference is marked `[VERIFY]`
-> until the owner confirms it ([`NOTICE`](NOTICE)).
+> [!IMPORTANT]
+> **Lab edition, not production.** Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). Every rule's
+> reference link and every compliance-framework reference is marked `[VERIFY]` until the owner confirms it
+> ([`NOTICE`](NOTICE)).
 
-## How the pieces relate
+## The limits
+
+| Upload size | Rows per upload | Kept in memory | Lifetime | Uploads per client | Running at once |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **5 MB** | **5,000** | **200** assessments | **120 minutes** | **10** per 10 minutes | **2** |
+
+The first four are the API's published limits (`API_LIMITS` in `src/network_assessment/security/limits.py`); the rate limit
+and the concurrency cap are settings in `src/network_assessment/config.py` (`NA_RATE_LIMIT_POSTS`, `NA_RATE_LIMIT_WINDOW_MINUTES`,
+`NA_MAX_CONCURRENT`). Past the concurrency cap the API answers `503 overloaded` with `Retry-After: 2`.
+
+## How an upload flows
 
 ```mermaid
 flowchart LR
-  Core["HCW-NetworkEyes_App<br/>upstream: the engine, the appliance edition on Azure"]
-  Wheel["network-assessment-azure-engine<br/>wheel attached to each engine-v* release of the App"]
-  subgraph AddOn["HCW-NetworkEyes_AddOn (this repository)"]
-    Lab["src/network_assessment<br/>lab edition: ingestion, FastAPI, upload-only, in-memory"]
-    Pane["web/<br/>vanilla pane, HCW theme tokens"]
-    Lab --> Pane
+  You["You: az graph query<br/>or Resource Graph Explorer CSV"]
+  Pane["Pane on hybridcloudworks.com<br/>human verification"]
+  subgraph Lab["Lab edition (this repository), in memory only"]
+    Parse["ingestion<br/>JSON or CSV, 5 MB, 5,000 rows"]
+    Engine["engine wheel<br/>normalize, classify, evaluate"]
+    Store["store<br/>owner token, expires after two hours"]
   end
-  Image["docker.io/hybridcloudworks/img-ne-lab-addon<br/>scanned, by digest"]
-  Host["lab host<br/>network-assessment.lab.hybridcloudworks.com (port 18082, loopback)"]
-  Site["hybridcloudworks.com<br/>/tools/network-assessment (sandboxed pane)"]
-  Core -. "publishes on every engine-v* tag" .-> Wheel
-  Wheel -. "core-update PR pins it (ENGINE_REF)" .-> Lab
-  Lab -- "publish-images.yml on v* tags" --> Image
-  Image -- "website repo: addons Ansible role, digest in group_vars" --> Host
-  Host -- "frame + status proxy" --> Site
+  Out["Findings, unknowns,<br/>report bundle"]
+  You --> Pane --> Parse --> Engine --> Store --> Out
 ```
 
-The engine comes from the App (`HCW-NetworkEyes_App`) as the `network-assessment-azure-engine` wheel, pinned by URL
-on the `# ENGINE_REF` line of `pyproject.toml` and by sha256 in `uv.lock`; `src/network_assessment/engine.py` is the one
-place the lab reaches it, and the lab refuses to start without it. The interim copy of the engine this repository
-carried until the wheel existed was deleted on 2026-11-08
+## The engine it installs
+
+The rules are not written here. The engine comes from the App
+([HCW-NetworkEyes_App](https://github.com/saulpatinojr/HCW-NetworkEyes_App)) as the
+`network-assessment-azure-engine` wheel, today version `0.1.5`, pinned by URL on the `# ENGINE_REF` line of
+`pyproject.toml` and by sha256 in `uv.lock`. `src/network_assessment/engine.py` is the one place the lab reaches it, and
+the lab refuses to start without it. Each new engine release arrives from `.github/workflows/core-update.yml` as a pull
+request; what changed upstream, and what this edition did about it, is in [`UPSTREAM.md`](UPSTREAM.md). The interim copy
+of the engine this repository carried until the wheel existed was deleted on 2026-11-08
 ([ADR-0006](https://docs.hybridcloudworks.com/addons/networkeyes/decisions/0006-the-engine-wheel-is-the-only-engine/),
-which supersedes the interim part of [ADR-0001](https://docs.hybridcloudworks.com/addons/networkeyes/decisions/0001-interim-ported-engine/)). What is new upstream, and
-what to do about it, is in [`UPSTREAM.md`](UPSTREAM.md); each new engine release arrives
-from `.github/workflows/core-update.yml` as a compatible or needs-adaptation pull request. Nothing here can reach Azure:
-`tests/security/test_edition_boundary.py` fails the build if anything could, and `publish-images.yml` proves
-`import azure` fails inside the built image.
+which supersedes the interim part of
+[ADR-0001](https://docs.hybridcloudworks.com/addons/networkeyes/decisions/0001-interim-ported-engine/)).
+
+**Findings are hedge-free.** A finding states what the export carried, never what is assumed. The wheel's
+observed-state enforcer checks every finding at evaluation time and withholds one whose wording hedges (its rule is then
+listed in `unknowns` with the reason). This edition also checks every rule's title, description and remediation
+against its own list of hedge words in CI (`engine.assert_text_is_hedge_free`, `tests/unit/test_engine.py`).
+
+```mermaid
+flowchart LR
+  App["HCW-NetworkEyes_App<br/>engine, rules, appliance"]
+  Wheel["network-assessment-azure-engine<br/>wheel on each engine-v* release"]
+  Lab["HCW-NetworkEyes_AddOn<br/>lab edition (this repository)"]
+  Image["docker.io/hybridcloudworks/img-ne-lab-addon<br/>scanned, by digest"]
+  Site["hybridcloudworks.com<br/>/tools/network-assessment"]
+  App -. "320-release-engine.yml" .-> Wheel
+  Wheel -. "core-update PR pins it (ENGINE_REF)" .-> Lab
+  Lab -- "publish-images.yml on v* tags" --> Image
+  Image -- "lab host, digest pinned by the website" --> Site
+```
+
+## The boundary
+
+| The lab edition can | The lab edition cannot |
+|---|---|
+| Read the file you upload, in memory | Reach any cloud: no cloud SDK is installed, and `publish-images.yml` proves `import azure` and `import msal` fail inside the built image |
+| Return results to the session holding the owner token (hashed, compared in constant time; a foreign id answers `404`) | Start with a cloud identity: `src/network_assessment/edition.py` refuses to start when `IDENTITY_ENDPOINT`, `MSI_ENDPOINT`, `AZURE_CLIENT_SECRET`, `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID` or `AZURE_TENANT_ID` is set |
+| Answer only the exact website origins it is configured for (CORS) | Accept an upload without human verification, unless a local-only override is set (fail closed) |
+| Write content-free logs | Keep anything after two hours, or reach the host's identity endpoint (bridge network, no host mounts) |
+
+`tests/security/test_edition_boundary.py` fails the build if any of this could change.
 
 ## Connecting the website
 
@@ -77,9 +129,8 @@ from `.github/workflows/core-update.yml` as a compatible or needs-adaptation pul
 | Hosting by the website's `addons` Ansible role: image by digest, env table, port 18082 on loopback, container hardening, the human-verification widget and vault key, Docker Hub publishing | [Lab host deployment](https://docs.hybridcloudworks.com/addons/networkeyes/lab-host-deployment/) (documentation site) |
 | Threats and controls (in-memory data, owner tokens, limits, fail-closed verification, edition boundary, no path to the host's identity endpoint) | [Threat model](https://docs.hybridcloudworks.com/addons/networkeyes/threat-model/) (documentation site) |
 
-Only public configuration crosses the boundary: the origin and the verification *site key* are public; the verification
-*secret* lives in the lab host's vault (`vault_addon_network_assessment_turnstile_secret`), never in the site, Git or
-Terraform state.
+Only public configuration crosses the boundary: the origin and the human-verification *site key* are public; the
+verification *secret* lives in the lab host's vault, never in the site, Git or Terraform state.
 
 ## Quick start
 
@@ -104,19 +155,8 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/assessments -Conte
 ```
 
 `NA_ALLOW_NO_TURNSTILE=1` is for local development and e2e only: without it and without `TURNSTILE_SECRET`, uploads
-answer `503 turnstile_not_configured` (fail closed). Browser suite: `make e2e` (Playwright chromium). Container:
+answer `503` (fail closed). Browser suite: `make e2e` (Playwright chromium). Container:
 `docker compose up` (hardened, loopback-only). Export commands for a real estate: the [User guide](https://docs.hybridcloudworks.com/addons/networkeyes/user-guide/).
-
-## Documentation
-
-The guides, the runbook, the threat model, the rule catalog and the decision records are on the HCW documentation
-site, in the [NetworkEyes AddOn](https://docs.hybridcloudworks.com/addons/networkeyes/) section, written in the
-`docs/addons/networkeyes/` folder of the website repository
-[saulpatinojr/HCW-HybridCloudWorks](https://github.com/saulpatinojr/HCW-HybridCloudWorks). This repository keeps no
-`docs/` folder and no wiki (owner decision 2026-12-21; `scripts/check-docs-governance.py` enforces it). What stays here
-is what code, tests or agents read: this README, [`CHANGELOG.md`](CHANGELOG.md), [`VALIDATION.md`](VALIDATION.md),
-[`UPSTREAM.md`](UPSTREAM.md), [`INTEGRATION.md`](INTEGRATION.md) (read by the website's guide-drift check) and
-[`api/openapi.yaml`](api/openapi.yaml).
 
 ## Repository map
 
@@ -143,7 +183,12 @@ digest in the run summary. The website pins that digest in its lab-host `group_v
 Before anything is built, a release guard (`scripts/check_release_version.py`) refuses a tag that does not match the
 version in the code or whose changelog section is missing, and a manual run of the workflow (the dry run) runs the same
 checks first; the steps are in the runbook's [Releasing a version](https://docs.hybridcloudworks.com/addons/networkeyes/runbook/#releasing-a-version-the-dry-run-then-the-owners-tag) section.
+<details>
+<summary>Published versions and why each rebuild happened</summary>
+
 Pushing needs the repository variables `DOCKERHUB_ENABLED` and `DOCKERHUB_CONNECTION` ([Lab host deployment](https://docs.hybridcloudworks.com/addons/networkeyes/lab-host-deployment/)); both are set, and `v0.1.0`, `v0.1.1-rc.1`, `v0.1.1` (published 2026-10-27) `v0.1.2` (published 2026-11-05) and `v0.1.3` (published 2026-11-09) were pushed that way. Release `0.1.4` is a rebuild with no change to the lab application, so that the image carries Debian's fixed glibc and clears CVE-2026-19499 and CVE-2026-5435, which Docker Scout found in `v0.1.3` ([website run 45092780931](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/45092780931)); it is published by the tag `v0.1.4`, which is the owner's call and is not made by the pull request that prepares it. Release `0.1.5` is another rebuild with no change to the lab application, so that the image carries Debian's fixed `libzstd1` and clears CVE-2026-124851, which the website's weekly image scan found in `v0.1.4` (website issue [2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)); it is published by the tag `v0.1.5`, which is the owner's call and is not made by the pull request that prepares it. Release `0.1.6` is another rebuild with no change to the lab application, so that the image is built on `python:3.15.3-slim-trixie` and carries Debian's fixed `glibc` (`2.41-12+deb13u6`), clearing CVE-2026-136270 and CVE-2026-84243, which Docker Scout found in `v0.1.5` ([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)); it is published by the tag `v0.1.6`, which is the owner's call and is not made by the pull request that prepares it.
+
+</details>
 
 ## What the export cannot show
 
@@ -153,6 +198,18 @@ resolution; Defender assessments and cost; flow logs when the export has no `net
 outside `microsoft.network/`, resources the exporting identity could not read, and subscriptions not in the export.
 Each maps to a registered rule that answers `unknown` with that reason, to the "What this cannot tell you" panel in the
 pane and to `report.md`.
+
+## Documentation
+
+The guides, the runbook, the threat model, the rule catalog and the decision records are on the HCW documentation
+site, in the [NetworkEyes add-on](https://docs.hybridcloudworks.com/addons/networkeyes/) section, written in the
+`docs/addons/networkeyes/` folder of the website repository
+[saulpatinojr/HCW-HybridCloudWorks](https://github.com/saulpatinojr/HCW-HybridCloudWorks). The full App has its own
+section at <https://docs.hybridcloudworks.com/apps/networkeyes/>. This repository keeps no `docs/` folder and no wiki
+(owner decision 2026-12-21; `scripts/check-docs-governance.py` enforces it). What stays here is what code, tests or
+agents read: this README, [`CHANGELOG.md`](CHANGELOG.md), [`VALIDATION.md`](VALIDATION.md),
+[`UPSTREAM.md`](UPSTREAM.md), [`INTEGRATION.md`](INTEGRATION.md) (read by the website's guide-drift check) and
+[`api/openapi.yaml`](api/openapi.yaml).
 
 ## Contributing, security, license
 
