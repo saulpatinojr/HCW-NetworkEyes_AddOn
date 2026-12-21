@@ -10,8 +10,10 @@
 # Before the first adoption the line is only the marker `# ENGINE_REF none` inside `dependencies`; the bump replaces the
 # whole marked line either way. `uv lock` records the wheel's sha256 and the image build's `uv export --frozen` carries
 # it, so the image's `pip install --require-hashes` verifies every third-party file. src/network_assessment/engine.py
-# runs the wheel as soon as it is installed, so the bump's checks test the lab against the new engine; the bump also
-# regenerates docs/rules/catalog.md, which is generated from the engine's rule texts. The interim ported copy of the
+# runs the wheel as soon as it is installed, so the bump's checks test the lab against the new engine. The rule catalog,
+# which is generated from the engine's rule texts, is a page on the documentation site and not a file here (CLAUDE.md
+# "Documentation model"), so the bump changes no catalog; its compatibility check still generates it (rules-doc.py
+# --check), and the pull request asks for the site page to be refreshed once it merges. The interim ported copy of the
 # engine was deleted after the first green bumps (ADR-0006), so the wheel is the only engine and engine.py refuses to
 # start without it. Without an ENGINE_REF line the workflow finds nothing to do and exits cleanly.
 # pyproject.toml also holds the engine's static metadata (the [[tool.uv.dependency-metadata]] entry; its version line
@@ -21,16 +23,16 @@
 # and nothing else in the lock's manifest, change. Its requires-dist list is a copy of the wheel's own:
 # tests/security/test_engine_static_metadata.py compares it with the installed wheel, so a release that changes the
 # engine's dependencies makes the compatibility check fail and the pull request carries needs-adaptation; someone then
-# copies the new list in by hand (docs/operations/runbook.md).
+# copies the new list in by hand (the runbook on the documentation site, https://docs.hybridcloudworks.com/addons/networkeyes/runbook/).
 #
 # Two jobs, because the bump runs upstream code (the new wheel, through this edition's tests and scripts) and the pull
 # request needs a credential that reaches four repositories. Code that runs in a step can reach later steps of the same
 # job (it can append to $GITHUB_ENV, for example NODE_OPTIONS, or rewrite the downloaded actions under _actions), so the
 # key must never be in a job that ran upstream code:
 #   bump          Read-only GITHUB_TOKEN, no secret. Compares ENGINE_REF with the App's latest engine release, finds the
-#                 wheel, pins it, re-locks, regenerates the catalog and runs the compatibility check. The token is given
+#                 wheel, pins it, re-locks and runs the compatibility check. The token is given
 #                 only to the two steps that read the App's public releases API, before any project code runs. It
-#                 uploads one artifact: pyproject.toml, uv.lock, docs/rules/catalog.md and `outcome`.
+#                 uploads one artifact: pyproject.toml, uv.lock and `outcome`.
 #   pull-request  A fresh runner that runs no project code (no tests, no scripts, no install, no build backend).
 #                 It checks out main (the commit the run was started for) and works out the expected pin line itself
 #                 from it and the App's release. It does not trust the bump job's files: code running there could have rewritten
@@ -42,9 +44,8 @@
 #                 the engine's own entry (the new version, pinned URL, one wheel with a sha256, dependencies already locked), the
 #                 version of the engine's static metadata (below) and the project's reference to it, and refuses the
 #                 artifact unless its two copies are byte-identical to the
-#                 regenerated ones. The catalog needs the engine to generate, so it is the one file taken from the
-#                 artifact, and only as bounded plain Markdown with no HTML; the pull request's own drift check proves
-#                 it. `outcome` must be exactly `success` or `failure`. Only then does it mint the App token and open
+#                 regenerated ones, so no file of the bump job's is ever taken (until 2026-12-21 the rule catalog was,
+#                 as bounded plain Markdown; it is no longer a file here). `outcome` must be exactly `success` or `failure`. Only then does it mint the App token and open
 #                 the pull request.
 # The outcome comes from the job that ran upstream code, so it is untrusted: it chooses the label, the title, the
 # body text and the not-compatible warning, and nothing else. Auto-merge never reads it: it is turned on when the
@@ -52,7 +53,7 @@
 # after the "Protect main" ruleset's
 # required checks pass on the pull request itself (a fresh run on its own head). Those checks are the trusted signal.
 # They run the same upstream code, so turning CORE_AUTOMERGE on means trusting the App's releases
-# (docs/whats-new-upstream.md).
+# (UPSTREAM.md).
 #
 # Main only. The pull-request job runs this checkout's own shell (its regeneration and verification) before it mints
 # the App token, so the checkout must be main. A manual run started on any branch other than main fails at the bump
@@ -161,7 +162,7 @@ jobs:
         run: python -m pip install "uv==0.13.8"
       # From here on the job runs project and upstream code; no step below is given a token.
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
-        name: Pin the wheel on the ENGINE_REF line, re-lock and regenerate the rule catalog
+        name: Pin the wheel on the ENGINE_REF line and re-lock
         env:
           LATEST: ${{ steps.refs.outputs.latest }}
           DIST: ${{ steps.asset.outputs.dist }}
@@ -184,9 +185,6 @@ jobs:
           mv pyproject.toml.new pyproject.toml
           grep -qxF -- "$meta" pyproject.toml
           uv lock --upgrade-package "$DIST"
-          # The catalog is generated from the engine's rule texts. When the generator refuses them (an empty or hedged
-          # text), the catalog stays as it was and the drift check in the next step reports it.
-          uv run python scripts/rules-doc.py --write || echo "::warning::scripts/rules-doc.py --write refused engine ${LATEST}; see the next step"
           git --no-pager diff --stat
       # The browser suite in the compatibility check runs on Node.js 26, the program's floor, not on the runner's own
       # older Node.js (saulpatinojr/HCW-HybridCloudWorks#1707). No cache (files kept from earlier runs), so nothing
@@ -196,7 +194,7 @@ jobs:
         with: { node-version: 26, package-manager-cache: false }
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
         id: compat
-        name: Compatibility check (lint, tests, rule catalog drift, browser e2e)
+        name: Compatibility check (lint, tests, rule catalog, browser e2e)
         continue-on-error: true
         # One check per line, on purpose. `set -e` does not stop at a command that fails inside an `a && b && c` list
         # (bash skips the exit for every member but the last), so the earlier shape `ruff && rules-doc --check && pytest`
@@ -214,12 +212,12 @@ jobs:
           npx playwright install --with-deps chromium
           CI=1 npx playwright test -c tests/e2e/playwright.config.ts
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
-        name: Stage the three files and the outcome for the pull-request job
+        name: Stage the two files and the outcome for the pull-request job
         env: { OUTCOME: "${{ steps.compat.outcome }}" }
         run: |
           set -euo pipefail
-          out="${RUNNER_TEMP}/bump"; mkdir -p "${out}/docs/rules"
-          cp pyproject.toml uv.lock "${out}/"; cp docs/rules/catalog.md "${out}/docs/rules/"
+          out="${RUNNER_TEMP}/bump"; mkdir -p "${out}"
+          cp pyproject.toml uv.lock "${out}/"
           printf '%s\n' "$OUTCOME" > "${out}/outcome"
       - if: steps.refs.outputs.changed == 'true' && !inputs.probe
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -327,7 +325,7 @@ jobs:
           path: ${{ runner.temp }}/bump
       - if: ${{ !inputs.probe }}
         id: verify
-        name: Verify the artifact matches what this job regenerated, and accept the catalog only as plain text
+        name: Verify the artifact matches what this job regenerated
         env:
           LATEST: ${{ steps.expect.outputs.latest }}
           DIST: ${{ steps.expect.outputs.dist }}
@@ -337,8 +335,8 @@ jobs:
           dir="${RUNNER_TEMP}/bump"
           fail() { echo "::error::the bump artifact is refused: $1"; exit 1; }
           [ -z "$(find "$dir" -mindepth 1 ! -type f ! -type d)" ] || fail "it holds something that is not a plain file"
-          [ "$(cd "$dir" && find . -mindepth 1 -type d -printf '%P\n' | LC_ALL=C sort | paste -sd,)" = "docs,docs/rules" ] || fail "unexpected directories"
-          [ "$(cd "$dir" && find . -type f -printf '%P\n' | LC_ALL=C sort | paste -sd,)" = "docs/rules/catalog.md,outcome,pyproject.toml,uv.lock" ] || fail "unexpected files"
+          [ -z "$(find "$dir" -mindepth 1 -type d)" ] || fail "unexpected directories"
+          [ "$(cd "$dir" && find . -type f -printf '%P\n' | LC_ALL=C sort | paste -sd,)" = "outcome,pyproject.toml,uv.lock" ] || fail "unexpected files"
           # The whole file, byte for byte: one word and one newline, as the bump job writes it. Nothing truncated or padded.
           if printf 'success\n' | cmp -s - "$dir/outcome"; then outcome=success
           elif printf 'failure\n' | cmp -s - "$dir/outcome"; then outcome=failure
@@ -347,14 +345,6 @@ jobs:
           # A difference means that job's files were changed, which is refused rather than merged.
           cmp -s pyproject.toml "$dir/pyproject.toml" || { diff pyproject.toml "$dir/pyproject.toml" || true; fail "pyproject.toml differs from the one regenerated here"; }
           cmp -s uv.lock "$dir/uv.lock" || { diff uv.lock "$dir/uv.lock" | head -40 || true; fail "uv.lock differs from the one regenerated here"; }
-          catalog="$dir/docs/rules/catalog.md"
-          [ "$(stat -c %s "$catalog")" -le 524288 ] || fail "the catalog is larger than 512 KiB"
-          iconv -f UTF-8 -t UTF-8 "$catalog" > /dev/null || fail "the catalog is not UTF-8"
-          [ "$(tr -d '\t\n\r' < "$catalog" | LC_ALL=C grep -c '[[:cntrl:]]' || true)" = 0 ] || fail "the catalog holds control characters"
-          [ "$(head -n 1 "$catalog")" = "# Rule catalog" ] || fail "the catalog does not start with its heading"
-          # Generating the catalog needs the engine, so it is the one file taken from the bump job: plain Markdown, no
-          # HTML of any kind. The bump pull request's own drift check (rules-doc.py --check, no secrets) proves it.
-          [ "$(LC_ALL=C grep -cE '<[A-Za-z!/?]' "$catalog" || true)" = 0 ] || fail "the catalog holds HTML (a tag, comment or script)"
           # And the regenerated uv.lock itself: only the engine's own entry and the project's reference to it may change
           # from the default branch. Run from RUNNER_TEMP in isolated mode (-I), so nothing from the checkout or the
           # environment is imported.
@@ -452,12 +442,6 @@ jobs:
           print(f"uv.lock: only {dist} changed, pinned to {url} with {wheels[0]['hash']}")
           PY
           echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
-      - if: ${{ !inputs.probe }}
-        name: Take the verified catalog (pyproject.toml and uv.lock are the regenerated ones already in place)
-        run: |
-          set -euo pipefail
-          cp "${RUNNER_TEMP}/bump/docs/rules/catalog.md" docs/rules/catalog.md
-          git --no-pager diff --stat
       - if: inputs.probe || steps.verify.outcome == 'success'
         id: app-token
         name: GitHub App token (this repository only; Contents and Pull requests write)
@@ -496,19 +480,20 @@ jobs:
           add-paths: |
             pyproject.toml
             uv.lock
-            docs/rules/catalog.md
           body: |
             The App `saulpatinojr/HCW-NetworkEyes_App` released engine **${{ steps.expect.outputs.latest }}** (`${{ steps.expect.outputs.dist }}`; this edition pinned `${{ steps.expect.outputs.current }}`).
 
-            Compatibility check reported by the bump job (lint, unit, contract, security, rule catalog drift, Playwright e2e): **${{ steps.verify.outputs.outcome }}**. That job ran the new engine, so its report is a signal, not proof; this pull request's own checks are the gate.
+            Compatibility check reported by the bump job (lint, unit, contract, security, rule catalog, Playwright e2e): **${{ steps.verify.outputs.outcome }}**. That job ran the new engine, so its report is a signal, not proof; this pull request's own checks are the gate.
             Logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-            The pull-request job checked, without running any project code, that only the `ENGINE_REF` and `ENGINE_METADATA` lines of `pyproject.toml`, the engine's entries in `uv.lock` and `docs/rules/catalog.md` change.
+            The pull-request job checked, without running any project code, that only the `ENGINE_REF` and `ENGINE_METADATA` lines of `pyproject.toml`, and the engine's entries in `uv.lock` change.
 
             - compatible: merge.
             - needs adaptation: fix this edition on this branch (`RULES_VERSION` digest, sample expectations, the OpenAPI spec), then merge. A difference in the engine itself is fixed upstream and arrives as the next release; it is never patched here.
 
             When the repository variable `CORE_AUTOMERGE` is `true`, auto-merge is turned on for every bump, compatible or not, and GitHub merges only after this pull request's required checks pass. The label above comes from the `bump` job's report, which is not trusted, so it never decides the merge. To hold a bump, select **Disable auto-merge** at the bottom of this page.
+
+            Before merging, add the release's entry to `UPSTREAM.md` on this branch. After the merge, refresh the rule catalog page on the documentation site (the command is in this repository's pull request template, under Rules) and open a pull request in the website repository with it.
 
             ADR-0004 (upstream/downstream for this AddOn), ADR-0006 (the wheel is the only engine), ADR-0028 (by analogy).
       # Never reads the outcome (untrusted, see the header). GitHub merges only once the ruleset's required checks pass

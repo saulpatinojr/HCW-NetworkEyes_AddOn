@@ -3,6 +3,26 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-21 (documentation moved to the documentation site)
+
+The guides, the runbook, the threat model, the rule catalog and the decision records moved to
+https://docs.hybridcloudworks.com/addons/networkeyes/ (website repository, `docs/addons/networkeyes/`; that pull request
+is separate). `docs/` is gone: `UPSTREAM.md`, `INTEGRATION.md` and `api/openapi.yaml` stay as files that agents, the
+website's guide-drift check and the contract test read; the README's screenshot is in `.github/assets/`. No
+application code, pane text or version changed. "Here" is a cloud authoring container.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages` (uv 0.13.8 through `uvx`) | yes | installed from the lock |
+| `uv run ruff check . && uv run ruff format --check .` | yes | `All checks passed!`; 86 files already formatted |
+| `uv run python scripts/rules-doc.py --check` | yes | `rule catalog generates cleanly and deterministically (422 lines)` |
+| `uv run python scripts/rules-doc.py --out` into the website checkout, compared with the deleted `docs/rules/catalog.md` | yes | identical apart from line 3, which now says where the page is generated and how to refresh it |
+| `uv run python scripts/check-docs-governance.py` | yes | passes; `tests/unit/test_docs_governance.py` and `tests/unit/test_rules_doc.py` added |
+| `uv run python scripts/check_release_version.py`; `uv lock --check` | yes | `release version consistent: 0.1.6`; lock current |
+| `uv run pytest -q --cov=src` | yes | 1716 passed, 19 skipped (the yq-based register tests); coverage 97.07% |
+| The website's `scripts/addons/check-guide-drift.mjs` against `INTEGRATION.md` and the website's `main` checkout | yes | `in step: 13 fields compared`, exit 0; `guide-path` is an input of `addon-guide-check.yml` at the pinned commit `f6ab956` (read with `gh api`) |
+| `make e2e`, actionlint, zizmor, `core-update.yml` on GitHub | **no** | no pane or API change; the linters are not installed here and run in CI; the changed `core-update.yml` (no catalog in its artifact) is proven only by its next real bump |
+
 ## Run 2026-12-18, third change (Trivy version pinned; weekly register reminder)
 
 Two follow-ups to the register. The Trivy action now installs Trivy v0.76.1 instead of its default v0.70.0, on the

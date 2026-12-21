@@ -209,10 +209,10 @@ def test_the_pull_request_job_regenerates_pyproject_and_the_lock_itself():
     verify = _by_id(PR, "verify")
     for name in ("pyproject.toml", "uv.lock"):
         assert f'cmp -s {name} "$dir/{name}"' in verify, f"the artifact's {name} must equal the regenerated one"
-    # Only the catalog is taken from the artifact, and only as plain Markdown.
-    take = next(s for s in PR if "bump/docs/rules/catalog.md" in s and "cp " in s)
-    assert "bump/pyproject.toml" not in take and "bump/uv.lock" not in take
-    assert "<[A-Za-z!/?]" in verify
+    # Nothing at all is taken from the artifact: the rule catalog it used to carry is a page on the documentation site
+    # since 2026-12-21, so no step copies a file out of it into the checkout.
+    assert not [s for s in PR if re.search(r"\bcp [^\n]*bump/", s)], "no file of the bump job's may be taken"
+    assert '[ -z "$(find "$dir" -mindepth 1 -type d)" ] || fail "unexpected directories"' in verify
 
 
 def test_the_artifact_is_verified_before_the_token_is_minted():
@@ -222,7 +222,7 @@ def test_the_artifact_is_verified_before_the_token_is_minted():
     assert PR.index(expect) < PR.index(verify) < PR.index(app)
     assert "steps.verify.outcome == 'success'" in _field(app, "if")
     for check in (
-        "docs/rules/catalog.md,outcome,pyproject.toml,uv.lock",
+        '= "outcome,pyproject.toml,uv.lock" ] || fail "unexpected files"',
         "cmp -s pyproject.toml",
         "cmp -s uv.lock",
         "printf 'success\\n' | cmp -s - \"$dir/outcome\"",
@@ -286,7 +286,7 @@ def test_pull_request_is_opened_with_the_app_token_never_github_token():
     assert re.fullmatch(APP_STEP_OUTPUT, _with(pr, "token"))
     assert "GITHUB_TOKEN" not in pr
     paths = pr.split("add-paths: |\n", 1)[1].split("\n          body:", 1)[0].split()
-    assert paths == ["pyproject.toml", "uv.lock", "docs/rules/catalog.md"]
+    assert paths == ["pyproject.toml", "uv.lock"]
 
 
 def test_every_step_that_runs_gh_pr_uses_the_app_token_after_it_was_minted():

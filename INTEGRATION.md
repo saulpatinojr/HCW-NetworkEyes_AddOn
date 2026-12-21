@@ -1,5 +1,10 @@
 # Website integration guide
 
+This file stays in the repository, at the root, because the website's guide-drift check (`.github/workflows/guide-drift.yml`,
+which calls the website's reusable `addon-guide-check.yml`) reads its pasted catalogue row. It was
+`docs/website-integration/integration-guide.md` until 2026-12-21. The rest of this edition's documentation is on the
+HCW documentation site: https://docs.hybridcloudworks.com/addons/networkeyes/.
+
 How `hybridcloudworks.com` shows the Network Assessment lab edition, per the HCW AddOn Integration Standard (website
 repository `docs/standards/addon-integration-standard.md`, ADR 0035). The site frames this AddOn in a sandboxed pane on
 one page; nothing from this repository is installed into the site bundle.

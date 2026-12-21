@@ -26,8 +26,10 @@ image:
 e2e:
 	npx --yes playwright@1.63.0 test -c tests/e2e/playwright.config.ts
 
+# The rule catalog is a page on the documentation site, written in the website repository. With that repository
+# checked out beside this one, this refreshes the page there; open a pull request in the website repository with it.
 rules-doc:
-	uv run python scripts/rules-doc.py --write
+	uv run python scripts/rules-doc.py --out ../HCW-HybridCloudWorks/docs/addons/networkeyes/rule-catalog.md
 
 package:
 	bash scripts/package-repository.sh

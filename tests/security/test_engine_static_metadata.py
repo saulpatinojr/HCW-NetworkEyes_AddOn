@@ -30,7 +30,7 @@ PIN = re.compile(
 )
 METADATA_MARKER = re.compile(r'^version = "(?P<ver>[^"]+)"[ \t]*#[ \t]*ENGINE_METADATA[ \t]*$', re.MULTILINE)
 WORKFLOW = (ROOT / ".github" / "workflows" / "core-update.yml").read_text(encoding="utf-8")
-BUMP_STEP = "name: Pin the wheel on the ENGINE_REF line, re-lock and regenerate the rule catalog"
+BUMP_STEP = "name: Pin the wheel on the ENGINE_REF line and re-lock"
 NEW = "99.0.0"
 
 
