@@ -123,7 +123,11 @@ def check(root: Path) -> list[str]:
 def main(argv: list[str]) -> int:
     root = Path(__file__).resolve().parents[1]
     if "--root" in argv:
-        root = Path(argv[argv.index("--root") + 1]).resolve()
+        i = argv.index("--root")
+        if i + 1 >= len(argv):
+            print("usage: check-docs-governance.py [--root DIR]", file=sys.stderr)
+            return 2
+        root = Path(argv[i + 1]).resolve()
     problems = check(root)
     for problem in problems:
         print(f"ERROR: {problem}", file=sys.stderr)

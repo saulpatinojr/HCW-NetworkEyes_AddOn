@@ -8,6 +8,7 @@ These tests prove the generator runs against the installed engine, that its outp
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 
@@ -36,7 +37,7 @@ def test_out_writes_the_same_page_as_standard_output(tmp_path):
     assert page == printed.stdout
     assert page.startswith("# Rule catalog\n")
     assert "scripts/rules-doc.py --out ../HCW-HybridCloudWorks/docs/addons/networkeyes/rule-catalog.md" in page
-    assert "<" not in page, "the page is plain Markdown, with no HTML"
+    assert not re.search(r"<[A-Za-z!/?]", page), "the page is plain Markdown, with no HTML"
 
 
 def test_write_is_refused_and_creates_nothing(tmp_path):
@@ -48,3 +49,14 @@ def test_write_is_refused_and_creates_nothing(tmp_path):
 def test_out_without_a_file_name_is_refused():
     result = _run("--out")
     assert result.returncode == 2 and "needs a file name" in result.stderr
+
+
+def test_out_into_a_missing_folder_is_a_plain_message(tmp_path):
+    target = tmp_path / "absent" / "rule-catalog.md"
+    run = subprocess.run(
+        [sys.executable, str(SCRIPT), "--out", str(target)], capture_output=True, text=True, check=False
+    )
+    assert run.returncode == 2
+    assert "does not exist" in run.stderr
+    assert "Traceback" not in run.stderr
+    assert not target.exists()

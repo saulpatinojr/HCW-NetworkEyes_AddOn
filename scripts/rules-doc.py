@@ -138,6 +138,12 @@ if __name__ == "__main__":
     content = doc() + "\n"
     out = _arg("--out")
     if out:
+        if not Path(out).parent.is_dir():
+            print(
+                f"rules-doc: the folder for {out} does not exist; check out the website repository beside this one first",
+                file=sys.stderr,
+            )
+            sys.exit(2)
         Path(out).write_text(content, encoding="utf-8")
         print(f"wrote {out} ({content.count(chr(10))} lines)")
         sys.exit(0)
