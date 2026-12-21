@@ -9,7 +9,7 @@ dependencies = [
   "fastapi==0.168.1",
   "uvicorn==0.57.0",
   "pydantic==2.14.4",
-  "network-assessment-azure-engine @ https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.5/network_assessment_azure_engine-0.1.5-py3-none-any.whl",  # ENGINE_REF 0.1.5
+  "network-assessment-azure-engine @ https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/download/engine-v0.1.6/network_assessment_azure_engine-0.1.6-py3-none-any.whl",  # ENGINE_REF 0.1.6
 ]
 
 [dependency-groups]
@@ -51,7 +51,7 @@ package = true
 # lock to the project's. Runbook: "Keeping uv away from the engine's address".
 [[tool.uv.dependency-metadata]]
 name = "network-assessment-azure-engine"
-version = "0.1.5"  # ENGINE_METADATA
+version = "0.1.6"  # ENGINE_METADATA
 requires-dist = [
   "pydantic<3,>=2.13",
   'azure-identity>=1.26.0; extra == "azure"',
