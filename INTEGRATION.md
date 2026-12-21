@@ -27,7 +27,7 @@ one page; nothing from this repository is installed into the site bundle.
 
 The website's row is the authority. This is a copy of it as of 2026-10-24 (website commit b0cf0055, #1359, the last change to that file). An earlier copy, written
 before the row shipped, was kept here and drifted: the site's title, summary, pane path, technology, status and
-capabilities all ended up different from it. When this block and the website disagree, the website is right.
+capabilities all ended up different from it. When this block and the website disagree, the website is right. The `docsUrl` line was brought in step on 2026-12-21 (website pull request [2261](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2261)), when the link moved from this repository's README to the documentation site.
 
 ```js
 {
@@ -41,7 +41,7 @@ capabilities all ended up different from it. When this block and the website dis
   technology: ['azure-networking', 'resource-graph'],
   status: 'available',
   capabilities: ['downloads', 'clipboard-write'],
-  docsUrl: 'https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn#readme',
+  docsUrl: 'https://docs.hybridcloudworks.com/addons/networkeyes/',
   articleSlugs: []
 }
 ```

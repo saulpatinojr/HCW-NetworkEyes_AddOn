@@ -26,6 +26,8 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **`INTEGRATION.md`'s copy of the website catalogue row now links the documentation site.** Its `docsUrl` was this repository's README; it is now https://docs.hybridcloudworks.com/addons/networkeyes/, matching the website's row after website pull request [2261](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2261). No behaviour changes.
+
 - **The README is rewritten as a visual front page, with a banner.** It now opens with why a lab edition exists, then
   shows the limits as a number board (5 MB, 5,000 rows, 200 assessments, 120 minutes, 10 uploads per 10 minutes, 2 at
   once, each checked in `src/network_assessment/security/limits.py` and `config.py`), the upload flow and the engine chain as Mermaid diagrams,
