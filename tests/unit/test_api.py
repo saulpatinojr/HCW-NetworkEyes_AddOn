@@ -83,6 +83,9 @@ def test_samples_and_static(client):
     assert '<script src="/app.js">' in r.text and "<script>" not in r.text, "no inline scripts"
     assert client.get("/app.js").headers["cache-control"] == "public, max-age=300"
     assert client.get("/theme.css").status_code == 200 and client.get("/styles.css").status_code == 200
+    font = client.get("/figtree.woff2")
+    assert font.status_code == 200 and font.headers["content-type"] == "font/woff2"
+    assert client.get("/logo.svg").status_code == 200 and client.get("/places.js").status_code == 200
     assert client.get("/nope.html").status_code == 404
     assert client.get("/..%2Fpyproject.toml").status_code == 404 and client.get("/../pyproject.toml").status_code == 404
     assert client.get("/web").status_code == 404

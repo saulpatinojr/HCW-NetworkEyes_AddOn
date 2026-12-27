@@ -166,7 +166,7 @@ answer `503` (fail closed). Browser suite: `make e2e` (Playwright chromium). Con
 | `src/network_assessment/ingestion` | `parse.py` (JSON array or `az graph query` envelope, Resource Graph Explorer CSV, portal CSV with the warning), `arg_row.py`; the wheel's normalizer maps the ~20 `microsoft.network/*` types onto its model |
 | `src/network_assessment/report` | Summary document, `report.md`, the bundle |
 | `src/network_assessment` | The lab application: `config.py` (`NA_*`), `edition.py` (import-time guard), `store.py`, `security/` (verification with hostname binding, headers, CORS, limits, rate limit, content-free logging), `routes/`, `app.py`, `assess.py`, `__main__.py` |
-| `web/` | The pane: `index.html`, `app.js`, `styles.css`, `theme.css` (HCW tokens copied with provenance) |
+| `web/` | The pane: `index.html`, `app.js`, `styles.css`, `theme.css` and `places.js` (the design files every HCW app shares), the logo and the font |
 | `samples/` | 48 fictional rows (subscriptions `…0001` hub and `…0002` spokes, `hcw-sample-*`, `eastus2`) in three export shapes, designed so every portable rule fires; results pinned in a test |
 | `tests/` | `unit` (incl. ported rule tests, sample expectations, registry invariants), `contract` (OpenAPI two-way), `security` (edition boundary, no secrets, content-free logs), `end_to_end` (manifest, provenance headers), `e2e` (Playwright, with a host page that applies the site's sandbox) |
 | [`api/`](api/openapi.yaml) | `openapi.yaml`, the API the pane calls (`tests/contract` keeps it aligned with the implementation two-way) |
