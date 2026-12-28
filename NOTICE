@@ -28,6 +28,6 @@ carried over from the Core and await legal/compliance review before public expos
 learn.microsoft.com is marked [VERIFY] until the owner confirms it. Microsoft, Azure and Entra are trademarks of
 Microsoft Corporation; this project is not affiliated with or endorsed by Microsoft or by any framework author.
 
-The pane's theme tokens (web/theme.css) are copied from the hybridcloudworks.com website repository
-(HCW-HybridCloudWorks, frontend/src/index.css) on 2026-10-10. Generated reports are illustrative and are not for
+web/theme.css, web/styles.css and web/places.js are the design files that every HCW app shares. The pane's font, Figtree
+(web/figtree.woff2), is by The Figtree Project Authors, under the SIL Open Font License 1.1 (web/figtree-OFL.txt). Generated reports are illustrative and are not for
 production.

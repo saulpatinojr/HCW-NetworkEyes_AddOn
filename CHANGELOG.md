@@ -16,6 +16,12 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **The pane has the new HCW app look.** NetworkEyes's own color (aqua), the Raincloud logo, the Figtree font and a row of
+  places that stays in view: Upload, then Summary, Findings, Unknown and Report once there is a result.
+  `web/theme.css`, `web/styles.css` and `web/places.js` are the shared design files that every HCW app holds, so they are
+  the same in the other AddOns. Each severity has a shape of its own before the word. What the pane does, its words, its
+  addresses and what it says to the website are unchanged.
+
 - **The engine is `network-assessment-azure-engine 0.1.6`.** Its rule texts no longer use long dashes, so every rule
   moved up one version and `RULES_VERSION` is `2026.12.1`; no rule id, severity or result changed. The test pins move
   with it, and `UPSTREAM.md` has the entry.
