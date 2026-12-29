@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="NetworkEyes lab edition banner: the name with a cyan 'Lab edition' pill, the tagline 'Assess an Azure network export in your browser' and the line 'No cloud connectivity by design. Uploads expire after two hours.', beside a hub-and-spoke network drawn in cyan." width="100%">
+  <img src=".github/assets/banner.svg" alt="NetworkEyes lab edition banner in the app's own aqua: the Hybrid Cloud Works logo and name, a 'Lab edition' pill, the product name and the words 'Assess an Azure network export in your browser. No cloud connectivity by design. Uploads expire after two hours', beside a hub with an eye in it and six spokes. It has a light and a dark version." width="100%">
 </p>
 
 # Hybrid Cloud Works Network Assessment (lab edition)
@@ -8,8 +8,8 @@
 [![security](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/security.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/security.yml)
 [![publish-images](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/publish-images.yml)
 [![core-update](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/core-update.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/workflows/core-update.yml)
-[![version](https://img.shields.io/badge/version-0.2.0-06B6D4)](CHANGELOG.md)
-[![engine](https://img.shields.io/badge/engine%20wheel-0.1.5-06B6D4)](pyproject.toml)
+[![version](https://img.shields.io/badge/version-0.2.0-006569)](CHANGELOG.md)
+[![engine](https://img.shields.io/badge/engine%20wheel-0.1.6-006569)](pyproject.toml)
 [![python](https://img.shields.io/badge/python-3.15.2%2B-3776AB?logo=python&logoColor=white)](.python-version)
 [![image](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--ne--lab--addon-2496ED?logo=docker&logoColor=white)](https://docs.hybridcloudworks.com/addons/networkeyes/lab-host-deployment/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -81,7 +81,7 @@ flowchart LR
 
 The rules are not written here. The engine comes from the App
 ([HCW-NetworkEyes_App](https://github.com/saulpatinojr/HCW-NetworkEyes_App)) as the
-`network-assessment-azure-engine` wheel, today version `0.1.5`, pinned by URL on the `# ENGINE_REF` line of
+`network-assessment-azure-engine` wheel, today version `0.1.6`, pinned by URL on the `# ENGINE_REF` line of
 `pyproject.toml` and by sha256 in `uv.lock`. `src/network_assessment/engine.py` is the one place the lab reaches it, and
 the lab refuses to start without it. Each new engine release arrives from `.github/workflows/core-update.yml` as a pull
 request; what changed upstream, and what this edition did about it, is in [`UPSTREAM.md`](UPSTREAM.md). The interim copy
