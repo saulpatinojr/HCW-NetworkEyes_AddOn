@@ -6,6 +6,9 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **The logo file no longer carries an embedded file-credential record.** `web/logo.svg` held a C2PA record that the
+  tool that saved it had added. Only that metadata is gone: the drawing is the same, and the file goes from 8.3 KB to
+  0.6 KB. No behavior changes.
 - **The README pictures have the new HCW app look.** The banner (`.github/assets/banner.svg`) is redrawn in
   NetworkEyes's own aqua, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark
   setting. The sample-result picture shows today's pane with the same built-in sample and the same numbers as before.
