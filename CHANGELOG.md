@@ -4,6 +4,13 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+The pane gets the look that the Hybrid Cloud Works website and every HCW app now share: the Raincloud logo, NetworkEyes' own
+aqua and the Figtree font. The start screen no longer overlaps itself and the findings table fits its box. The engine moves from
+`network-assessment-azure-engine` 0.1.5 to 0.1.6, which rewords its rule texts and changes no rule id, severity or result. The
+image is published by the tag `v0.2.0`, which is the owner's call and is not made by the pull request that prepares this version.
+
 ### Security
 
 - **`starlette` moves from 1.10.0 to 1.11.2** (reported by a third-party dependency scanner on 2026-12-21). 1.11.2

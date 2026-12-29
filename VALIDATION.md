@@ -3,6 +3,20 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-28 (release 0.2.0 prepared)
+
+This run prepares the version and publishes nothing. "Here" is a Linux cloud session with no Docker daemon, Python 3.15 and uv.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `make lint` (ruff, the generated page or catalog, the version check) and `uv lock --check` | yes | all pass |
+| `uv run python scripts/check_release_version.py --rehearse` | yes | `release version consistent: 0.2.0, tag v0.2.0` |
+| `uv run python scripts/check-docs-governance.py` | yes | passes |
+| `uv run pytest -q` | yes | 1717 passed, 19 skipped (they need the yq that GitHub's runners have) |
+| The browser tests, the image build and its scan | **no** | the pull request's own jobs run them |
+| Push, provenance, SBOM, attestation, digest | **no**, CI on a `v*` tag only | the tag `v0.2.0` is the owner's call |
+| The website's lab-host row and the lab host | **no** | the row moves to the new digest in a website pull request after the tag |
+
 ## Run 2026-12-21 (documentation moved to the documentation site)
 
 The guides, the runbook, the threat model, the rule catalog and the decision records moved to
