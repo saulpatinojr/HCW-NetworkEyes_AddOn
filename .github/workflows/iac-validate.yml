@@ -8,9 +8,18 @@ on:
     paths: ["infrastructure/coder/template/**"]
 permissions:
   contents: read
+# Concurrency (GitHub's rule for runs that share a group name: one at a time). A newer push to a pull
+# request cancels the run on its older commit, which nobody needs any more. A push to `main` is never
+# cancelled: its group is named after the commit, so every merged commit keeps a run of its own. The
+# commit is in the name, and not only `cancel-in-progress: false`, because GitHub also drops a run that
+# is still waiting in a group when a newer one joins it.
+concurrency:
+  group: iac-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   terraform:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     strategy:
       matrix:
         dir: [infrastructure/coder/template]
