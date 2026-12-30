@@ -96,9 +96,13 @@ permissions: {}
 env:
   UPSTREAM: saulpatinojr/HCW-NetworkEyes_App
   ARTIFACT: core-update-bump
+# One run at a time, and a run in progress is never cancelled: a second run waits, so two runs cannot
+# both prepare the same bump branch. The same rule as base-update.yml.
+concurrency: { group: core-update, cancel-in-progress: false }
 jobs:
   bump:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     # Runs upstream code. No secret reaches this job; GITHUB_TOKEN may only read.
     permissions:
       contents: read
@@ -230,6 +234,7 @@ jobs:
     needs: bump
     if: github.ref == 'refs/heads/main' && (needs.bump.outputs.changed == 'true' || inputs.probe)
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     # Runs no project code: everything here is this file's own shell and the pinned actions.
     permissions:
       contents: read

@@ -17,6 +17,16 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **Every workflow has a concurrency group and every job a time limit.** A concurrency group is GitHub's rule that
+  runs sharing a name go one at a time. A newer push to a pull request now cancels the run on its older commit, which
+  nobody needs. A push to `main` is never cancelled: its group is named after the commit, so every merged commit keeps
+  a run of its own. A publish is never cancelled and each tag has a group of its own. `core-update` and the `@claude`
+  job wait for a run in progress and never cancel it; `@claude` requests on different tickets do not wait for each
+  other. Each job that had no `timeout-minutes` has one now: about three times its longest successful run of the last
+  30, and never under 5 minutes (45 for the browser tests, because the same step in a sibling repository once took 14
+  minutes 40 seconds; 15 for the publish; 10 for the two `core-update` jobs, which have never yet found a release to
+  adopt), so a stuck job stops then and not after GitHub's default of six hours. The names of the required checks are
+  unchanged. Tests hold both rules. No behavior changes.
 - **The `@claude` job sets up Python 3.15, uv and Node.js 26, like `ci.yml`.** It used the GitHub runner's own Python 3.14 and Node.js 24, and the
   runner has no uv. A test keeps the job on the versions `ci.yml` uses. No behavior changes.
 - **The `@claude` job writes no credit line and commits under the owner's name.** The owner is the only author of this
