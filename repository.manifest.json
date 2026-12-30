@@ -16,7 +16,7 @@
     "scripts/rules-doc.py", "scripts/check-docs-governance.py", "scripts/package-repository.sh", "scripts/package-repository.ps1", "scripts/check_release_version.py", "scripts/report_unaccepted_findings.py", ".trivyignore.yaml",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md", ".github/copilot-instructions.md",
     ".github/workflows/ci.yml", ".github/workflows/security.yml", ".github/workflows/publish-images.yml", ".github/workflows/core-update.yml",
-    ".github/workflows/iac-validate.yml", ".github/workflows/coder-template.yml", ".github/workflows/register-expiry.yml",
+    ".github/workflows/iac-validate.yml", ".github/workflows/register-expiry.yml",
     "infrastructure/README.md", "infrastructure/docker/Dockerfile", "infrastructure/docker/versions.env", "infrastructure/coder/template/main.tf",
     "tests/conftest.py", "tests/unit/test_api.py", "tests/unit/test_engine.py", "tests/unit/test_sample_expectations.py",
     "tests/contract/test_openapi_routes.py", "tests/security/test_edition_boundary.py",

@@ -4,6 +4,17 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Removed
+
+- **The workflow that would have pushed the Coder template from this repository is removed.** `coder-template.yml` was
+  meant to send `infrastructure/coder/template` to the lab's Coder (the service that starts a visitor's browser
+  workspace) as the template `na-guided-lab`. It was switched off by a repository variable that was never set, so all
+  seven of its runs were skipped, and the settings it needs (`CODER_URL`, `CODER_SESSION_TOKEN`, a `lab` environment)
+  do not exist here. The template the lab really runs is the website repository's copy,
+  `lab-host/coder/templates/na-guided-lab`, which the lab host publishes itself; switching this workflow on would have
+  replaced that copy with this repository's, which differs from it. `iac-validate.yml` still checks the copy kept here, and
+  `repository.manifest.json` no longer lists the removed file. No behavior changes.
+
 ### Changed
 
 - **The `@claude` job sets up Python 3.15, uv and Node.js 26, like `ci.yml`.** It used the GitHub runner's own Python 3.14 and Node.js 24, and the
