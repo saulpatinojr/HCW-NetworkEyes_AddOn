@@ -11,5 +11,5 @@
 rules:
   adhoc-packages:
     ignore:
-      - ci.yml:241
-      - core-update.yml:211
+      - ci.yml:256
+      - core-update.yml:215

@@ -102,7 +102,7 @@ concurrency: { group: core-update, cancel-in-progress: false }
 jobs:
   bump:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     # Runs upstream code. No secret reaches this job; GITHUB_TOKEN may only read.
     permissions:
       contents: read

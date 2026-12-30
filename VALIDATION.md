@@ -19,6 +19,7 @@ the application could not be collected.
 | `python -m ruff check` and `python -m ruff format --check` on the two changed test files | yes, ruff 0.17.8, not the version `uv.lock` pins | pass |
 | `python scripts/check-docs-governance.py` | yes | passes |
 | `uv sync`, the whole `uv run pytest -q --cov=src`, the browser tests, the image build | **no** | the pull request's own jobs run them |
+| `.github/zizmor.yml`: the two `adhoc-packages` ignore entries, which name a file and a line, moved to follow the two Playwright install lines that this change pushed down (`ci.yml:256`, `core-update.yml:215`) | yes, each line read from the file | the entries name the install lines again. zizmor was not run here: the pull request's `lint` job reported the old entries and runs it again |
 | actionlint, zizmor, yamllint | **no**, not installed here | the `lint` job runs actionlint and zizmor |
 | A real run of each workflow with its new group and limit | **no** | nothing was pushed; the first pull request run shows it |
 
