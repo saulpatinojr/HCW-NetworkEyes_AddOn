@@ -104,7 +104,7 @@ flowchart LR
   Site["hybridcloudworks.com<br/>/tools/network-assessment"]
   App -. "320-release-engine.yml" .-> Wheel
   Wheel -. "core-update PR pins it (ENGINE_REF)" .-> Lab
-  Lab -- "publish-images.yml on v* tags" --> Image
+  Lab -- "publish-images.yml on vX.Y.Z tags" --> Image
   Image -- "lab host, digest pinned by the website" --> Site
 ```
 
@@ -173,16 +173,47 @@ answer `503` (fail closed). Browser suite: `make e2e` (Playwright chromium). Con
 | [`INTEGRATION.md`](INTEGRATION.md) | How the website shows this AddOn; the website's guide-drift check reads its catalogue row |
 | [`UPSTREAM.md`](UPSTREAM.md) | What changed in the App and what this edition did about it; read it before changing behaviour |
 | [`infrastructure/`](infrastructure/README.md) | Dockerfile (two stages, hash-pinned, uid 10001, `HEALTHCHECK`), `versions.env`, `coder/template/main.tf` (`na-guided-lab` on `hcw-lab`) |
-| `scripts/` | `rules-doc.py` (generates the rule catalog page for the documentation site, and checks it generates cleanly), `check-docs-governance.py` (no `docs/` folder, Markdown only in the allowed files, relative links resolve), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the version places, the tag and the changelog agree; run by `ci.yml`, `make lint` and `publish-images.yml`), `package-repository.{sh,ps1}` |
+| `scripts/` | `rules-doc.py` (generates the rule catalog page for the documentation site, and checks it generates cleanly), `check-docs-governance.py` (no `docs/` folder, Markdown only in the allowed files, relative links resolve), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the version places, the tag and the changelog agree; run by `ci.yml`, `make lint` and `publish-images.yml`), `refuse-published-tag.sh` (asks Docker Hub whether a version's image tag already exists, so a published version is never built and pushed a second time; run by `publish-images.yml`), `package-repository.{sh,ps1}` |
 
 ## Releases and artifacts
 
-A `v*` tag builds the image, proves the edition boundary inside it, scans it (Trivy, HIGH/CRITICAL, fixed only), pushes
+A `vX.Y.Z` tag builds the image, proves the edition boundary inside it, scans it (Trivy, HIGH/CRITICAL, fixed only), pushes
 `docker.io/hybridcloudworks/img-ne-lab-addon:v<version>` with provenance and SBOM, attests it, and prints the
 digest in the run summary. The website pins that digest in its lab-host `group_vars`; the digest is the only coupling.
 Before anything is built, a release guard (`scripts/check_release_version.py`) refuses a tag that does not match the
 version in the code or whose changelog section is missing, and a manual run of the workflow (the dry run) runs the same
 checks first; the steps are in the runbook's [Releasing a version](https://docs.hybridcloudworks.com/addons/networkeyes/runbook/#releasing-a-version-the-dry-run-then-the-owners-tag) section.
+
+**If a release stops half-way, or someone presses Re-run jobs.** A published version never changes: the website's lab
+host uses the image by its digest (the fingerprint of the image), and every build applies Debian's security updates,
+so a second build of the same commit is a different image. So before it builds anything, `publish-images.yml` asks
+Docker Hub whether the image tag `vX.Y.Z` already exists, in a step named "This version is not already published"
+(`scripts/refuse-published-tag.sh`). The image is pushed without a tag first and gets its `vX.Y.Z` tag last, after the
+attestation (the signed record of where the image was built), so a run that stops earlier leaves no version tag.
+
+If the answer is yes, the step is red and says "this version is already published; nothing was changed". If it cannot
+get an answer (Docker Hub did not reply, or replied with an error), the step is also red and says "could not tell": it
+never guesses. A run started by hand (**Run workflow**) is only allowed on `main`, and it never pushes. Only a tag of
+the form `vX.Y.Z` starts the workflow.
+
+The check protects versions released from the commit that added it onward. A re-run uses the workflow as it was when
+the run first started, so the older release runs do not have it: do not press **Re-run jobs** on
+[v0.1.5](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/47458551003) (until 4 January 2027),
+[v0.1.6](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/49744764429) (until 15 January 2027),
+[v0.2.0](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/52446206013) (until 28 January 2027).
+GitHub allows a re-run for [30 days after a run started](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs),
+so each button goes away by itself on the date shown.
+
+| What happened | What a re-run does | What to do |
+|---------------|--------------------|------------|
+| The release finished, and someone pressed **Re-run jobs** | It stops at "This version is not already published". Nothing is rebuilt or moved. | Nothing. If a change is needed, release the next version. |
+| The step says "could not tell" | Nothing was built or published. | Press **Re-run failed jobs**. An answer of "HTTP 429" (too many requests) often means the tag exists, so look at [`hybridcloudworks/img-ne-lab-addon` on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-ne-lab-addon/tags) first. |
+| The run failed before the `vX.Y.Z` image tag was given (the build, a check, the scan, the push or the attestation) | It builds a new image and finishes. | If the cause was outside the repository (an outage), press **Re-run failed jobs**. If the cause is in the code or the workflow, a re-run cannot pick up a fix, because it runs the tagged commit: release the next patch version. Docker Hub may keep the first image as a digest that no tag points at; nothing uses it. |
+| The run failed after the `vX.Y.Z` image tag was given | It stops: the version is published. | Nothing: the image is out and attested. Only the extra commit tag or the run's summary can be missing; the digest is on the [Tags page on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-ne-lab-addon/tags). |
+
+"Release the next patch version" means the usual release steps with the last number of `X.Y.Z` raised by one. A tag is
+never deleted or moved to get a second try.
+
 <details>
 <summary>Published versions and why each rebuild happened</summary>
 
