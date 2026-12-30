@@ -6,6 +6,8 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **The `@claude` job sets up Python 3.15, uv and Node.js 26, like `ci.yml`.** It used the GitHub runner's own Python 3.14 and Node.js 24, and the
+  runner has no uv. A test keeps the job on the versions `ci.yml` uses. No behavior changes.
 - **The logo file no longer carries an embedded file-credential record.** `web/logo.svg` held a C2PA record that the
   tool that saved it had added. Only that metadata is gone: the drawing is the same, and the file goes from 8.3 KB to
   0.6 KB. No behavior changes.
