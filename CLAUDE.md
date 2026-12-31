@@ -46,6 +46,8 @@ the interim part of ADR-0001); engine changes are made upstream and arrive as a 
 - `/api/health` is flat (`id`, `version` at the top level); the pane posts `{type:'hcw-addon', id, state}` with states
   `loading | ready | working | unavailable` to each origin in `siteOrigins` only; the concurrency-cap error is
   `503 overloaded` with `Retry-After: 2`.
+- `tests/contract/test_addon_contract.py` holds this add-on to the rules all four share. It and `addon-contract.json` are the
+  same files in the other add-ons: change them in every one, never here alone (the note at the top of the test says how).
 - ADRs are written on the documentation site, in `docs/addons/networkeyes/decisions/` of the website repository (next
   number: 0007), and listed in that folder's `decision-log.md`; an upstream decision is linked, never copied. Record
   limitations in `VALIDATION.md`. Keep `CHANGELOG.md` current. Pull requests open ready for review and follow the template.
