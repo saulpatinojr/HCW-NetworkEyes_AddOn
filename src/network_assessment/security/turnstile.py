@@ -41,7 +41,7 @@ def verify(
     if not token or len(token) > MAX_TOKEN_LENGTH:
         return Verdict(False, ["missing-input-response"])
     form = {"secret": secret, "response": token}
-    if remote_ip:
+    if remote_ip and "/" not in remote_ip:  # an IPv6 client is known here by its /64 network, which is not an address
         form["remoteip"] = remote_ip
     request = urllib.request.Request(
         SITEVERIFY_URL,
@@ -56,7 +56,8 @@ def verify(
         return Verdict(False, ["verification-unavailable"])
     if not isinstance(payload, dict):
         return Verdict(False, ["verification-unavailable"])
-    codes = [str(c) for c in payload.get("error-codes", []) if isinstance(c, str)]
+    raw_codes = payload.get("error-codes")
+    codes = [c for c in raw_codes if isinstance(c, str)] if isinstance(raw_codes, list) else []
     if payload.get("success") is not True:
         return Verdict(False, codes or ["invalid-input-response"])
     if payload.get("action") != TURNSTILE_ACTION:

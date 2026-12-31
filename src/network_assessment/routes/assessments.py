@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
 from datetime import timedelta
+from functools import partial
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request, Response
@@ -23,7 +25,7 @@ from network_assessment.ingestion import (
     parse_json,
 )
 from network_assessment.report import BUNDLE_FILES, make_bundle, zip_bytes
-from network_assessment.security.limits import client_address, read_body
+from network_assessment.security.limits import READ_DEADLINE_SECONDS, client_address, read_body
 from network_assessment.security.logging import log_event
 from network_assessment.security.turnstile import verify
 
@@ -76,46 +78,10 @@ def _parse_upload(body: bytes, content_type: str, max_rows: int) -> tuple[str, P
     return "arg-json", parse_document(document, max_rows=max_rows), None
 
 
-@router.post("/api/assessments", status_code=201)
-async def create_assessment(request: Request) -> Response:
-    state = request.app.state
-    settings = state.settings
-    started = time.monotonic()
-
-    allowed, retry_after = state.limiter.acquire(client_address(request, settings.trust_proxy))
-    if not allowed:
-        log_event("rate_limited", retryAfter=retry_after)
-        raise ApiError(
-            429,
-            "rate_limited",
-            "Too many uploads from this client; try again later.",
-            headers={"Retry-After": str(retry_after)},
-        )
-
-    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    if content_type not in ("application/json", "text/csv"):
-        raise ApiError(415, "unsupported_media_type", "Send application/json or text/csv.")
-
-    if settings.turnstile_required:
-        verdict = verify(
-            settings.turnstile_secret or "",
-            request.headers.get("x-turnstile-token"),
-            client_address(request, settings.trust_proxy),
-            expected_hostname=settings.public_host,
-            opener=state.verifier,
-        )
-        if not verdict.ok:
-            log_event("turnstile_rejected", codes=len(verdict.codes))
-            raise ApiError(403, "turnstile_failed", "Human verification did not succeed.", {"codes": verdict.codes})
-        log_event("turnstile_verified")
-    elif settings.turnstile_enforced:
-        raise ApiError(
-            503, "turnstile_not_configured", "Uploads are not available until human verification is configured."
-        )
-
-    body = await read_body(request, settings.max_upload_bytes)
+def _evaluate(state, body: bytes, content_type: str) -> tuple[str, int, Any, dict[str, bytes]]:
+    """Everything between the upload and its stored result. It keeps the processor busy, so it runs in a thread."""
     try:
-        fmt, parsed, file_name = _parse_upload(body, content_type, settings.max_rows)
+        fmt, parsed, file_name = _parse_upload(body, content_type, state.settings.max_rows)
     except TooManyRows as exc:
         log_event("assessment_rejected", code="too_many_rows", rows=exc.count)
         raise ApiError(
@@ -142,24 +108,78 @@ async def create_assessment(request: Request) -> Response:
             "The export could not be read.",
             {"reason": str(exc), "warnings": parsed.warnings[:50]},
         ) from None
+    assessment, topology_document = assess(
+        normalized, source_format=fmt, file_name=file_name, row_count=parsed.row_count
+    )
+    files = make_bundle(assessment, topology_document)
+    files["bundle.zip"] = zip_bytes(files)
+    return fmt, parsed.row_count, assessment, files
 
+
+def _finished(state, job: asyncio.Future) -> None:
+    state.bound.release()
+    if not job.cancelled():
+        job.exception()  # read it, so a request that gave up waiting leaves no "never retrieved" line in the log
+
+
+@router.post("/api/assessments", status_code=201)
+async def create_assessment(request: Request) -> Response:
+    state = request.app.state
+    settings = state.settings
+    started = time.monotonic()
+
+    allowed, retry_after = state.limiter.acquire(client_address(request, settings.trust_proxy))
+    if not allowed:
+        log_event("rate_limited", retryAfter=retry_after)
+        raise ApiError(
+            429,
+            "rate_limited",
+            "Too many uploads from this client; try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type not in ("application/json", "text/csv"):
+        raise ApiError(415, "unsupported_media_type", "Send application/json or text/csv.")
+
+    if settings.turnstile_required:
+        # A blocking call of up to 5 seconds: off the event loop, so other requests are answered meanwhile.
+        verdict = await asyncio.to_thread(
+            verify,
+            settings.turnstile_secret or "",
+            request.headers.get("x-turnstile-token"),
+            client_address(request, settings.trust_proxy),
+            expected_hostname=settings.public_host,
+            opener=state.verifier,
+        )
+        if not verdict.ok:
+            log_event("turnstile_rejected", codes=len(verdict.codes))
+            raise ApiError(403, "turnstile_failed", "Human verification did not succeed.", {"codes": verdict.codes})
+        log_event("turnstile_verified")
+    elif settings.turnstile_enforced:
+        raise ApiError(
+            503, "turnstile_not_configured", "Uploads are not available until human verification is configured."
+        )
+
+    body = await read_body(request, settings.max_upload_bytes, deadline_seconds=READ_DEADLINE_SECONDS)
     if not await state.bound.acquire():
         log_event("overloaded")
         raise ApiError(503, "overloaded", "The service is busy; try again shortly.", headers={"Retry-After": "2"})
+    job = asyncio.get_running_loop().run_in_executor(state.pool, partial(_evaluate, state, body, content_type))
+    # The place is given back when the thread has really finished, not when this request stops waiting for it: a
+    # request that is cancelled half-way must not let a third assessment start beside the two still running.
+    job.add_done_callback(partial(_finished, state))
+    await asyncio.wait({job})  # does not cancel the job when this request is cancelled
     try:
-        assessment, topology_document = assess(
-            normalized, source_format=fmt, file_name=file_name, row_count=parsed.row_count
-        )
-        files = make_bundle(assessment, topology_document)
-        files["bundle.zip"] = zip_bytes(files)
-    finally:
-        state.bound.release()
+        fmt, row_count, assessment, files = job.result()
+    except RecursionError:  # brackets nested too deep to read
+        raise ApiError(400, "invalid_json", "The body is not valid JSON.") from None
 
     stored = state.store.put(assessment, files)
     log_event(
         "assessment_created",
         format=fmt,
-        rows=parsed.row_count,
+        rows=row_count,
         resources=assessment.summary.resource_count,
         findings=len(assessment.findings),
         unknowns=len(assessment.unknowns),
@@ -255,7 +275,8 @@ async def create_workspace(request: Request, assessment_id: str) -> Response:
     bundle_token = state.store.issue_bundle_token(assessment_id, _owner_token(request))
     if bundle_token is None:
         raise ApiError(404, "not_found", "Not found.")
-    ws = state.workspace.create_workspace(assessment_id, bundle_token)
+    # Can call another service and wait up to 10 seconds for it: off the event loop, like the verification above.
+    ws = await asyncio.to_thread(state.workspace.create_workspace, assessment_id, bundle_token)
     log_event("workspace_requested")
     return Response(json.dumps(ws.to_dict()), status_code=202, media_type="application/json")
 

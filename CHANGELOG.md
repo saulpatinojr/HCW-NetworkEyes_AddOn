@@ -17,8 +17,32 @@ All notable changes to this repository are recorded here. The format follows Kee
   `core-update.yml` can no longer be told to go back to one. Ordinary CI runs and image builds are unchanged and make
   no extra download.
 
+### Added
+
+- **One contract test, the same in every add-on.** The four add-ons follow one integration standard, and nothing checked
+  that they still do. `tests/contract/addon-contract.json` now lists 22 of its rules (the health answer, the headers,
+  the error shape, the limits, human verification, owner tokens, expiry, the log), and `tests/contract/test_addon_contract.py`
+  tests each one against the running app, offline, in the `test` job. A failure starts with the rule that is broken.
+  Both files are shared with the other add-ons: `tests/contract/addon-contract.sha256` holds their fingerprints, and a
+  change made here alone fails with the steps to follow.
+
 ### Fixed
 
+- **An unexpected error no longer writes its text to the log, and its answer has the standard headers.** The handler for
+  errors nobody planned for ran outside the part that adds the headers. Its 500 answer had none of them, and the server
+  then wrote the error's full text and traceback to the container log, where it could quote an upload. The error is now
+  caught inside that part. The answer is the same `internal_error`, and the log gets the error's class name only.
+- **One slow upload no longer holds everybody else up.** The human-verification call and the assessment ran on the event
+  loop (the one thread that answers every request), so while one upload waited, nothing else was answered. That includes
+  `/api/health`, which the website reads with a 5-second limit, so a healthy tool could show as unavailable. Both now run
+  in threads of their own. This also makes the documented limit of two assessments at once real: before, the second
+  always waited for the first. A place is taken before the export is read, so a busy lab answers `503 overloaded` first.
+  The request for a guided workspace, which can wait 10 seconds for another service, moved off the event loop too.
+- **Three smaller points Cloud Crawler already had right.** An upload that takes more than 30 seconds to arrive is refused
+  with `408 request_timeout`; before, it could hold a connection open. A client is counted by its IP address, an IPv6
+  client by its /64 network (the block one subscriber gets), and text that is not an address is ignored. JSON nested too
+  deep to read, and a refusal from the verification service without reasons, answer `400 invalid_json` and
+  `403 turnstile_failed`; both used to answer 500. `src/network_assessment/security/limits.py` is now the same as Cloud Crawler's.
 - **A release that is already published is not published again.** `publish-images.yml` builds the lab image on a
   version tag and pushes it to Docker Hub. Two things could have published a version a second time. Pressing
   **Re-run jobs** on an old release run keeps the tag, so the run would have built a new image (every build applies
