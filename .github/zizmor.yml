@@ -12,4 +12,4 @@ rules:
   adhoc-packages:
     ignore:
       - ci.yml:256
-      - core-update.yml:215
+      - core-update.yml:226

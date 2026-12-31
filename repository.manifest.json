@@ -13,7 +13,7 @@
     "web/index.html", "web/app.js", "web/styles.css", "web/theme.css",
     "samples/sample-resource-graph.json", "samples/sample-resource-graph.csv", "samples/sample-all-resources-export.csv",
     "UPSTREAM.md", "INTEGRATION.md", "api/openapi.yaml", ".github/assets/network-assessment-sample-result.png",
-    "scripts/rules-doc.py", "scripts/check-docs-governance.py", "scripts/package-repository.sh", "scripts/package-repository.ps1", "scripts/check_release_version.py", "scripts/refuse-published-tag.sh", "scripts/report_unaccepted_findings.py", ".trivyignore.yaml",
+    "scripts/rules-doc.py", "scripts/check-docs-governance.py", "scripts/package-repository.sh", "scripts/package-repository.ps1", "scripts/check_release_version.py", "scripts/refuse-published-tag.sh", "scripts/verify-engine-provenance.sh", "scripts/report_unaccepted_findings.py", ".trivyignore.yaml",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md", ".github/copilot-instructions.md",
     ".github/workflows/ci.yml", ".github/workflows/security.yml", ".github/workflows/publish-images.yml", ".github/workflows/core-update.yml",
     ".github/workflows/iac-validate.yml", ".github/workflows/register-expiry.yml",
