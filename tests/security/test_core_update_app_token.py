@@ -109,9 +109,15 @@ def _docker_run_lines(step: str) -> list[str]:
     return [line.strip() for line in joined.splitlines() if line.strip().startswith("docker run ")]
 
 
+# The one script of this repository that job runs: main's own copy, a check that installs, builds and imports nothing
+# (tests/unit/test_verify_engine_provenance.py).
+PROVENANCE_CHECK = 'run: bash scripts/verify-engine-provenance.sh "engine-v$LATEST"'
+
+
 def test_the_pull_request_job_runs_no_project_code():
+    assert JOBS["pull-request"].count(PROVENANCE_CHECK) == 1
     for step in PR:
-        assert not PR_FORBIDDEN.search(step), _field(step, "name") or _field(step, "uses")
+        assert not PR_FORBIDDEN.search(step.replace(PROVENANCE_CHECK, "")), _field(step, "name") or _field(step, "uses")
     # uv runs once, to lock, inside the base image (the next test); the binary is the one copied out of the uv image.
     uv_calls = [line.strip() for line in JOBS["pull-request"].splitlines() if re.search(r"/uv\s+lock\b", line)]
     assert uv_calls == ['"$base" /uv lock --no-build --upgrade-package "$DIST"'], uv_calls

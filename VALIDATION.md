@@ -3,6 +3,22 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-30 (a new engine release is checked for who built it)
+
+No application code, pane, image, pin or version changed: `core-update.yml`, one new script, the tests and the notes.
+"Here" is the owner's Windows computer (Git Bash, curl, the GitHub CLI 2.108.0). Nothing was logged in to, tagged or
+started.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `bash scripts/verify-engine-provenance.sh engine-v0.1.6` against the real release this repository pins, with the GitHub CLI signed out | yes | exit 0: built by `320-release-engine.yml` in the App's repository for `engine-v0.1.6` |
+| The same `gh attestation verify` call on that real release with one byte added to the file, with a changed signature, with another tag, and with another workflow | yes | exit 1 each time |
+| `uv run pytest -q tests/unit/test_verify_engine_provenance.py` (the script against a stand-in `curl` and `gh`, and where the workflow runs it) | yes | all pass |
+| `uv run pytest -q tests/security` | yes | the 4 failures are also there on an unchanged `main` on this computer |
+| `uv run ruff check .`, `uv run ruff format --check .`, `scripts/check-docs-governance.py` | yes | all pass |
+| actionlint and zizmor on the changed workflow | **no**, not installed here | CI's lint steps run both; `.github/zizmor.yml` names one line of `core-update.yml`; it was moved with the line |
+| `core-update.yml` on GitHub with the new step | **no** | it only does this work when the App publishes a newer release; that run is the first real one |
+
 ## Run 2026-12-30 (a release that is already published is not published again)
 
 No application code, pane, image or version changed: `publish-images.yml`, one new script, the tests and the notes.
