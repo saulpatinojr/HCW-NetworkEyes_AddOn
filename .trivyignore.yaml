@@ -29,6 +29,9 @@
 # (saulpatinojr/HCW-CloudCrawler_App, its .trivyignore.yaml); each reason here was re-checked for this image on
 # 2026-12-18 against the files of that published image and this repository's Dockerfile, not copied.
 # MEDIUM and LOW findings are not listed here.
+# Three SQLite entries (CVE-2026-154739, CVE-2026-154740 and CVE-2026-159452) were added on 2026-12-31, after the
+# register pass of the v0.2.1 release listed them. They were checked on hybridcloudworks/img-ne-lab-addon:v0.2.1 (digest
+# sha256:f738608c162d...): its layers were read, not run, and its Python files were imported on Windows (Python 3.15.2).
 #
 # Status: the reasons follow the owner's accepted register in saulpatinojr/HCW-CloudCrawler_App (its .trivyignore.yaml)
 # and were re-checked for this image. Sessions merge their own pull requests in this repository, so a merge here is not
@@ -166,6 +169,46 @@ vulnerabilities:
       liblastlog2-2. Nothing in the lab edition uses SQLite, and the container runs one Python process as uid 10001.
       Debian marks it no-dsa (minor issue) for trixie; it is fixed only in sid (3.55.0-1). The image job of ci.yml and
       the boundary step of publish-images.yml fail if a sqlite3 program is ever present.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-154739
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that runs an attacker's SQL: an FTS5
+      (full-text search) table with a page size of 65536, then a NEAR query, which overflows a heap buffer. Nothing in
+      the lab edition uses SQLite: importing every application and engine module (54, engine wheel 0.1.6) from the
+      published v0.2.1 image loaded no sqlite3, dbm or shelve module, and no file of its site-packages or /app, compiled
+      ones included, names SQLite, dbm or shelve. An upload is read as JSON or CSV and never as a database file. Only
+      Python's own _sqlite3 module and liblastlog2 link the library, and nothing imports or runs either. The library
+      cannot be removed, because the essential util-linux package needs it through liblastlog2-2. The container runs one
+      Python process as uid 10001. Debian marks it no-dsa (minor issue) for trixie and lists no fixed version for any of
+      its releases, sid included. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-154740
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that opens an attacker's database file, or
+      runs an attacker's SQL, with a malformed FTS5 (full-text search) index, and then makes a prefix MATCH query, which
+      overflows a heap buffer. Nothing in the lab edition uses SQLite: importing every application and engine module
+      (54, engine wheel 0.1.6) from the published v0.2.1 image loaded no sqlite3, dbm or shelve module, and no file of
+      its site-packages or /app, compiled ones included, names SQLite, dbm or shelve. An upload is read as JSON or CSV
+      and never as a database file. Only Python's own _sqlite3 module and liblastlog2 link the library, and nothing
+      imports or runs either. The library cannot be removed, because the essential util-linux package needs it through
+      liblastlog2-2. The container runs one Python process as uid 10001. Debian marks it no-dsa (minor issue) for trixie
+      and lists no fixed version for any of its releases, sid included. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-159452
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that opens an attacker's database file, or
+      runs an attacker's SQL, with a malformed FTS5 (full-text search) index, and then makes a MATCH query limited to
+      one column, which overflows a heap buffer. Nothing in the lab edition uses SQLite: importing every application and
+      engine module (54, engine wheel 0.1.6) from the published v0.2.1 image loaded no sqlite3, dbm or shelve module,
+      and no file of its site-packages or /app, compiled ones included, names SQLite, dbm or shelve. An upload is read
+      as JSON or CSV and never as a database file. Only Python's own _sqlite3 module and liblastlog2 link the library,
+      and nothing imports or runs either. The library cannot be removed, because the essential util-linux package needs
+      it through liblastlog2-2. The container runs one Python process as uid 10001. Debian marks it no-dsa (minor issue)
+      for trixie, so no update is coming; SQLite 3.55.0 fixes it, and only forky and sid have that version. Checked
+      2026-12-31.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-91094
