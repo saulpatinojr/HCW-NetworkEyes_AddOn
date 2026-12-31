@@ -260,7 +260,7 @@ def test_the_gate_still_fails_on_fixable_high_and_critical_and_never_reads_the_r
         assert forbidden not in gate, f"the gate must not have {forbidden}"
 
 
-TRIVY_FLOOR = (0, 72, 0)  # the plugin path-traversal fix, GHSA-69fq-xp46-6x23
+TRIVY_FLOOR = (0, 72, 0)  # the plugin path-traversal fix, GHSA-8rc5-4fr6-64pw
 TRIVY_VERSION = re.compile(r'version: "v(\d+)\.(\d+)\.(\d+)"')
 
 
@@ -290,7 +290,7 @@ def trivy_version_problems(steps: list[tuple[str, str]]) -> list[str]:
         if len(versions) != 1:
             problems.append(f"{name}: a Trivy step does not pin the Trivy version (the action alone installs v0.70.0)")
         elif tuple(int(part) for part in versions[0]) < TRIVY_FLOOR:
-            problems.append(f"{name}: Trivy v{'.'.join(versions[0])} is older than 0.72.0 (GHSA-69fq-xp46-6x23)")
+            problems.append(f"{name}: Trivy v{'.'.join(versions[0])} is older than 0.72.0 (GHSA-8rc5-4fr6-64pw)")
     return problems
 
 
