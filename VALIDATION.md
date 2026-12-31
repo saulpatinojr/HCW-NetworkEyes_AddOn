@@ -3,6 +3,21 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-31 (the scan register accepts the newest SQLite findings)
+
+No application code, pane, image, pin or version changed: `.trivyignore.yaml`, the notes. "Here" is the owner's
+Windows computer, with no Docker running and no Trivy installed. Nothing was logged in to, pushed, tagged or started.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| The scan of the `v0.2.1` release ([run 52893520373](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/52893520373)), read from its log | yes | the findings with no fix that the register did not accept are exactly CVE-2026-154739, CVE-2026-154740 and CVE-2026-159452 |
+| Debian's security tracker for each | yes | Debian 13's SQLite is vulnerable, marked no-dsa (minor issue), with no fixed version |
+| The published image `v0.2.1` (`sha256:f738608c162d...`), its layers downloaded and read, not run | yes | no file of the application or its Python packages names `sqlite`, `dbm` or `shelve`; no `sqlite3` program |
+| Every application and engine module but the start file, imported from the image's own files (Windows Python 3.15.2, with the Windows build of pydantic-core) | yes | 54 modules, none fails, none loads SQLite |
+| `uv run pytest -q` | yes | 1806 passed, 19 skipped, 4 failed; the same tests fail on an unchanged `main` on this computer |
+| `uv run ruff check .`, `uv run ruff format --check .`, `scripts/check-docs-governance.py` | yes | all pass |
+| Trivy itself with the new register | **no**, not installed here | the next dry run of `publish-images.yml` on `main` is the first; its summary should say that every finding is accepted |
+
 ## Run 2026-12-30 (a new engine release is checked for who built it)
 
 No application code, pane, image, pin or version changed: `core-update.yml`, one new script, the tests and the notes.
