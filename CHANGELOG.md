@@ -10,6 +10,13 @@ All notable changes to this repository are recorded here. The format follows Kee
   accepted until 2027-01-23 in `.trivyignore.yaml`. SQLite comes with the base image and has no fixed Debian 13 package.
   The lab does not use it: no installed file of the application names it, and importing every module does not load it.
 
+### Fixed
+
+- **A security advisory was named by the wrong number.** The image scan needs Trivy 0.72.0 or later because older
+  versions have a flaw in how they install plugins. The notes, a workflow comment and a test message called it
+  GHSA-69fq-xp46-6x23, which is another event: the malicious Trivy releases of March 2026. The right number is
+  GHSA-8rc5-4fr6-64pw. The version used, 0.76.1, was right and has not changed.
+
 ## [0.2.1] - 2026-12-31
 
 Fixes to how the lab handles its visitors' requests, and to how this repository builds and releases. The engine stays
@@ -275,7 +282,7 @@ image is published by the tag `v0.2.0`, which is the owner's call and is not mad
 
 - **The image scan and the Terraform scan now use Trivy 0.76.1, pinned.** The scanner step
   (`aquasecurity/trivy-action`, pinned at v0.36.0) installs Trivy 0.70.0 unless it is told a version. Trivy 0.72.0
-  fixed a path-traversal flaw in how it installs plugins (GHSA-69fq-xp46-6x23), and the Cloud Crawler appliance
+  fixed a path-traversal flaw in how it installs plugins (GHSA-8rc5-4fr6-64pw), and the Cloud Crawler appliance
   already requires 0.72.0 or later and scans with 0.76.1 (`saulpatinojr/HCW-CloudCrawler_App`,
   `scripts/scan-image.sh`). The gate in `publish-images.yml` and the scan in `iac-validate.yml` now pass
   `version: "v0.76.1"`. The action hands it to `aquasecurity/setup-trivy`, which downloads that release and checks it

@@ -120,7 +120,7 @@ jobs:
           docker logs "$cid" | head -20; docker rm -f "$cid" >/dev/null
           test "${ok:-0}" = 1
       # The Trivy version is pinned here, not left to the action: trivy-action v0.36.0 installs Trivy v0.70.0 unless told
-      # otherwise, and 0.72.0 or later is required for the plugin path-traversal fix (GHSA-69fq-xp46-6x23). v0.76.1 is
+      # otherwise, and 0.72.0 or later is required for the plugin path-traversal fix (GHSA-8rc5-4fr6-64pw). v0.76.1 is
       # the version the Cloud Crawler appliance scans with (saulpatinojr/HCW-CloudCrawler_App, scripts/scan-image.sh).
       # The action passes `version` to aquasecurity/setup-trivy, which downloads that release and checks it against the
       # release's own checksums file. The register pass below skips setup and reuses this binary. Dependabot does not
